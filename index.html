@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
 <meta name="color-scheme" content="light" />
-<title>咖啡冲刺 V1.9.3 · 整杯打翻 · 客人订单 · 150 秒挑战</title>
+<title>咖啡冲刺 V1.9.4 · 整杯打翻 · 客人订单 · 150 秒挑战</title>
 <link rel="icon" href="data:,">
 <style>
   :root{
@@ -299,6 +299,11 @@ body{touch-action:pan-y;-webkit-touch-callout:none;
 #tabs button,#back{min-height:40px;}
 .stage,#control,#bench,#art,#popper{touch-action:none;}
 img,svg{-webkit-user-drag:none;}
+/* Set directly on SVG, labels and controls too, including dynamically added items. */
+#shell, #shell * {
+  -webkit-user-select:none; user-select:none;
+  -webkit-touch-callout:none; -webkit-user-drag:none;
+}
 /* 游戏进行中锁住页面滚动，拖动只作用在游戏区 */
 /* 只在制作进行中锁滚动；一杯完成（presenting）后放开，能滑到最下面按钮 */
 body:has(#shell.playing:not(.presenting)){overflow:hidden;position:fixed;inset:0;width:100%;}
@@ -1157,7 +1162,7 @@ body:has(#shell.presenting),body:has(#shell.ranking),body:has(#shell.home){
 </div></section>
 <section id="panel">
 <div id="welcome">
-<div class="eyebrow">限时营业　·　V1.9.3 整杯打翻版</div>
+<div class="eyebrow">限时营业　·　V1.9.4 整杯打翻版</div>
 <h1>咖啡冲刺<span>150<small> 秒</small></span></h1>
 <p>客人排队下单，各有各的要求和耐心。<br>摇满粉碗、按住压实、追着乱跑的萃取机接液滴；<br>摇柄会卡、牛奶会整杯打翻，拉花只有 3 秒！</p>
 <button class="primary" id="start">开始挑战　→</button>
@@ -2724,6 +2729,19 @@ function burst(box,x,y,color){
 }
 
 })();</script><script>
+// The game uses Pointer Events. Suppress native touch gestures only on the
+// locked play screen, keeping real button clicks and result scrolling intact.
+const gameRoot=document.getElementById("shell");
+gameRoot.addEventListener("selectstart",e=>e.preventDefault(),true);
+gameRoot.addEventListener("touchstart",e=>{
+  if(!gameRoot.matches(".playing:not(.presenting)") ||
+     e.target.closest("button,a,input,textarea,select,[role=button],[contenteditable]"))return;
+  if(e.cancelable)e.preventDefault();
+},{capture:true,passive:false});
+document.addEventListener("selectionchange",()=>{
+  const sel=window.getSelection();
+  if(sel && !sel.isCollapsed && gameRoot.contains(sel.anchorNode))sel.removeAllRanges();
+});
 document.addEventListener("contextmenu",function(e){e.preventDefault()});
 document.addEventListener("gesturestart",function(e){e.preventDefault()});
 document.addEventListener("dblclick",function(e){e.preventDefault()});
