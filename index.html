@@ -488,6 +488,114 @@ body:has(#shell.presenting),body:has(#shell.ranking),body:has(#shell.home){
  h1{font-size:26px}
  #welcome p{margin:5px 0 9px}
 }
+/* ===== 真自适应：按实际可视高度一屏完整 =====
+   iPhone 16 基础版 Safari / 微信内置浏览器（标题栏占一截）可视高度
+   远小于三星大屏。舞台动画与交互区不动，只按高度分档压纯文字区：
+   顶部栏 / HUD / 订单卡 / 底部文字面板，屏越矮压得越紧。
+   方形舞台（压粉/打奶/拉花/出杯）原先靠 max-height 裁切，矮屏改为
+   等比收窄宽度居中，画面完整不裁、触摸映射不变。 */
+@media(max-width:760px) and (max-height:760px){
+ body{padding-top:4px;
+   padding-bottom:max(6px,env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));}
+ header{padding:2px 2px 6px}
+ #hud{padding:5px 11px 10px;margin-bottom:5px;font-size:12px;border-radius:12px}
+ #clock,#score{font-size:16px}
+ #orderCard{padding:5px 10px 6px;margin-bottom:5px}
+ /* 耐心标签+秒数+进度条并成一行 */
+ #patienceWrap{display:flex;align-items:center;gap:8px;margin-bottom:4px}
+ #patienceWrap .patRow{flex:0 1 auto;min-width:0;font-size:11px;gap:5px}
+ #patBar{flex:1;margin-top:0;height:8px}
+ #ticket .avatar{width:24px;height:24px;flex-basis:24px;font-size:13px}
+ #ticket .custName{font-size:13.5px}
+ #ticket .drinkName{font-size:15px}
+ #ticket .pers,#ticket .reqTag{font-size:10.5px;padding:0 6px}
+ #panel{padding:8px 12px 9px}
+ #steps{margin:0 0 5px}
+ #steps span{font-size:10.5px;padding:3px 0}
+ h2{font-size:17.5px;margin:2px 0}
+ #hint{font-size:12.5px;line-height:1.38;margin:2px 0 6px}
+ #boost{font-size:11.5px;min-height:15px;margin-top:5px}
+ .grindRead,.catchRead{font-size:13.5px;margin-bottom:2px}
+ .grindRead b,.catchRead b{font-size:19px}
+ .grindScale{height:19px;margin-bottom:6px}
+ .crankHint{font-size:12.5px;gap:8px;margin-bottom:5px}
+ .crankHint .spinIco{flex-basis:26px;width:26px;height:26px}
+ #jamStat{font-size:14px;min-height:19px;margin-top:2px}
+ .meter{height:28px;margin-bottom:10px}
+ .drawing .meter{height:14px;margin-bottom:6px}
+ .primary{padding:9px;font-size:16.5px}
+ .eyebrow{font-size:11.5px}
+ h1{font-size:clamp(25px,7vw,34px)}
+ #welcome p{font-size:12.5px;line-height:1.5;margin:6px 0 9px}
+ #welcome .secondary{margin-top:8px;padding:9px 13px;min-height:42px;font-size:13.5px}
+ .presenting .receipt{font-size:13.5px;line-height:1.5;padding-bottom:8px}
+ .presenting #rating{font-size:19px}
+ .receipt strong{font-size:19px}
+}
+@media(max-width:760px) and (max-height:680px){
+ #hud{padding:4px 10px 9px}
+ #clock,#score{font-size:15px}
+ #ticket .avatar{width:22px;height:22px;flex-basis:22px;font-size:12px}
+ #ticket .drinkName{font-size:14.5px}
+ #panel{padding:7px 11px 8px}
+ h2{font-size:16.5px}
+ #hint{font-size:12px;line-height:1.35;margin-bottom:5px}
+ #boost{font-size:11px;min-height:14px;margin-top:4px}
+ .crankHint .spinIco{flex-basis:22px;width:22px;height:22px}
+ .grindScale{height:17px}
+ #jamStat{font-size:13px;min-height:17px}
+ /* 方形舞台等比收窄（不裁切），给底部文字留位置 */
+ .drawing .stage,.presenting .stage{width:min(100%,50dvh);max-height:none;justify-self:center}
+ h1{font-size:25px}
+ #welcome p{margin:5px 0 8px}
+ #welcome .primary{padding:8px}
+ #welcome .secondary{min-height:40px}
+}
+@media(max-width:760px) and (max-height:600px){
+ header{padding-bottom:4px}
+ .brand{font-size:14px}
+ #muteBtn{min-height:30px;padding:3px 9px;font-size:12px}
+ #hud{padding:3px 9px 8px;margin-bottom:4px;font-size:11.5px}
+ #clock,#score{font-size:14.5px}
+ #orderCard{padding:4px 9px 5px;margin-bottom:4px}
+ #patienceWrap{margin-bottom:3px}
+ #ticket .avatar{width:20px;height:20px;flex-basis:20px;font-size:11px}
+ #ticket .custName{font-size:12.5px}
+ #ticket .drinkName{font-size:13.5px}
+ #panel{padding:6px 10px 7px}
+ h2{font-size:15.5px;margin:1px 0}
+ #hint{font-size:11.5px;line-height:1.32;margin-bottom:4px}
+ /* 连击倍率 HUD 里已有，极矮屏收起这一行 */
+ #boost{display:none}
+ .grindRead,.catchRead{font-size:12.5px}
+ .grindRead b,.catchRead b{font-size:17px}
+ .grindScale{height:15px;margin-bottom:4px}
+ .crankHint{font-size:11.5px;margin-bottom:4px}
+ .crankHint .spinIco{flex-basis:19px;width:19px;height:19px}
+ #jamStat{font-size:12.5px;min-height:15px}
+ .meter{height:24px;margin-bottom:8px}
+ .primary{padding:8px;font-size:15.5px}
+ .drawing .stage,.presenting .stage{width:min(100%,44dvh)}
+ /* 普通舞台同样等比收窄，替代原先 max-height:45svh 的裁切 */
+ .playing:not(.drawing):not(.presenting) .stage{
+   width:min(100%,calc(42dvh * 1.3125));max-height:none;justify-self:center}
+ h1{font-size:23px}
+ #welcome p{font-size:11.5px;line-height:1.45}
+ #welcome .secondary{min-height:38px;padding:7px 12px}
+ .presenting .receipt{font-size:12.5px;line-height:1.45}
+ .presenting #rating{font-size:17px}
+ .receipt strong{font-size:17px}
+}
+@media(max-width:760px) and (max-height:520px){
+ /* 极矮屏（小屏+微信标题栏再叠工具栏）：文字压到极限，
+    舞台只等比缩小保完整，底部操作始终在一屏内 */
+ #patLabel{display:none}
+ .playing #task{display:none}
+ #hint{font-size:11px;line-height:1.28}
+ .drawing .stage,.presenting .stage{width:min(100%,42dvh)}
+ .playing:not(.drawing):not(.presenting) .stage{width:min(100%,calc(40dvh * 1.3125))}
+ #welcome p{display:none}
+}
 </style></head><body><div id="shell" class="home">
 <header><span class="brand"><i class="bean"></i> 哲的咖啡店</span><span id="mode">150 秒挑战</span><button id="muteBtn">声音：开</button></header>
 <div id="hud" hidden><b id="clock"></b><b id="score"></b><span id="chain"></span><span id="cups"></span><div><i id="bar"></i></div></div>
