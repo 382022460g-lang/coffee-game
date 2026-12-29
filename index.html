@@ -1458,7 +1458,7 @@ function bossFrame(now){
 requestAnimationFrame(bossFrame);
 
 /* ---------- sound ---------- */
-var AC=null,noiseNode=null,noiseGain=null;
+var AC=null,noiseNode=null,noiseGain=null,noiseFilter=null,noiseBuf=null;
 function audio(){ if(!AC){ try{AC=new (window.AudioContext||window.webkitAudioContext)();}catch(e){} }
   if(AC&&AC.state==="suspended")AC.resume(); return AC; }
 function blip(freq,dur,type){
@@ -1471,15 +1471,15 @@ function blip(freq,dur,type){
 }
 function noiseStart(filterType,freq,vol){
   if(state.muted)return; var ac=audio(); if(!ac||noiseNode)return;
-  var len=ac.sampleRate,buf=ac.createBuffer(1,len,ac.sampleRate),d=buf.getChannelData(0);
-  for(var i=0;i<len;i++)d[i]=Math.random()*2-1;
-  noiseNode=ac.createBufferSource(); noiseNode.buffer=buf; noiseNode.loop=true;
-  var f=ac.createBiquadFilter(); f.type=filterType; f.frequency.value=freq;
+  if(!noiseBuf){var len=ac.sampleRate;noiseBuf=ac.createBuffer(1,len,ac.sampleRate);
+    var d=noiseBuf.getChannelData(0);for(var i=0;i<len;i++)d[i]=Math.random()*2-1;}
+  noiseNode=ac.createBufferSource(); noiseNode.buffer=noiseBuf; noiseNode.loop=true;
+  var f=ac.createBiquadFilter(); f.type=filterType; f.frequency.value=freq; noiseFilter=f;
   noiseGain=ac.createGain(); noiseGain.gain.value=vol;
   noiseNode.connect(f); f.connect(noiseGain); noiseGain.connect(ac.destination);
   noiseNode.start();
 }
-function noiseStop(){ if(noiseNode){ try{noiseNode.stop();}catch(e){} noiseNode=null; noiseGain=null; } }
+function noiseStop(){ if(noiseNode){ try{noiseNode.stop();}catch(e){} noiseNode=null; noiseGain=null; noiseFilter=null; } }
 $("muteBtn").addEventListener("click",function(){
   state.muted=!state.muted; if(state.muted)noiseStop();
   this.textContent=state.muted?"声音：关":"声音：开";
@@ -1696,14 +1696,14 @@ function setup(i){
  if(i===0){
    job.full=24; /* shake until the basket is full, then it moves on by itself */
    job.grams=0;job.spill=0;job.crankAng=0;job.net=0;job.maxNet=0;job.dir=0;
-   job.speed=0;job.vel=0;job.touching=false;job.pid=null;job.lastAng=null;job.lastMove=0;
+   job.speed=0;job.vel=0;job.touching=false;job.pid=null;job.lastAng=null;job.lastMove=0;job.boost=1;
    job.spillAt=0;job.keyCrank=false;
    job.willJam=run.cups===0||Math.random()<.55;
    job.jamAt=.35+Math.random()*.3;job.jammed=false;job.jamDone=false;job.jamTaps=0;job.jamShakeUntil=0;
-   text("手摇磨豆 · 摇满粉碗","按住画面上的摇柄画圈，一直摇到粉碗满了自动下一步。摇太猛会洒粉，摇柄说不定还会卡住！");
+   text("手摇磨豆 · 摇满粉碗","按住画面，手指画大圈一直摇，摇到粉碗满了自动下一步。摇太猛会洒粉，摇柄说不定还会卡住！");
    pad.innerHTML='<div class="grindRead"><span>粉碗满度 <b id="grindGrams">0</b>%</span><span class="goal">摇满自动下一步</span></div>'
     +'<div class="grindScale"><i id="grindFill"></i></div>'
-    +'<div class="crankHint"><span class="spinIco"></span><span>在画面上按住橙色摇柄，手指画圈摇起来</span></div>'
+    +'<div class="crankHint"><span class="spinIco"></span><span>按住画面，手指画大圈摇起来（圈画大一点更跟手）</span></div>'
     +'<div id="jamStat"></div>';
    $("propGrind").classList.remove("active");
    $("powderMound").setAttribute("ry",2);$("powderMound").setAttribute("rx",12);
@@ -1780,7 +1780,7 @@ function crankProduce(j,dRev,speed,t){
  if(j.jammed||j.done)return;
  /* dRev: forward revolutions just cranked. Faster = more powder,
     but past ~2 rev/s part of it spills off the counter. */
- let produced=dRev*2.4;
+ let produced=dRev*2.7*(j.boost||1);
  if(speed>2){
    let spillFrac=Math.min(.55,(speed-2)*.38),spilled=produced*spillFrac;
    j.spill+=spilled;produced-=spilled;
@@ -1790,16 +1790,20 @@ function crankProduce(j,dRev,speed,t){
  state.holding=true;
  $("propGrind").classList.add("active");
  if(!$("crankRing").style.display)$("crankRing").style.display="none";
- noiseStop();noiseStart("lowpass",380+speed*160,.07);
+ if(noiseNode&&noiseFilter)noiseFilter.frequency.value=380+speed*160;else noiseStart("lowpass",380+speed*160,.07);
  renderGrind();
  if(j.willJam&&!j.jamDone&&j.grams/j.full>=j.jamAt){startJam();return}
  if(j.grams>=j.full)finishGrind();
 }
 function crankAngleOf(e){
  let r=stage.getBoundingClientRect();
- let cx=r.left+r.width*420/840,cy=r.top+r.height*368/640;
+ /* sceneSvg is preserveAspectRatio=slice: map through the crop, not the box.
+    On a phone the crank orbit is only ~34px, so the centre dead zone must
+    shrink with the stage (a fixed 26px ate most of a finger-sized circle). */
+ let sc=Math.max(r.width/840,r.height/640);
+ let cx=r.left+r.width/2,cy=r.top+r.height/2+(368-320)*sc;
  let dx=e.clientX-cx,dy=e.clientY-cy;
- if(Math.hypot(dx,dy)<26)return null;
+ if(Math.hypot(dx,dy)<Math.max(9,Math.min(22,28*sc)))return null;
  return Math.atan2(dy,dx);
 }
 function crankDown(e){
@@ -1816,28 +1820,43 @@ function crankDown(e){
  e.preventDefault();
  try{stage.setPointerCapture(e.pointerId)}catch(err){}
  job.touching=true;job.pid=e.pointerId;job.lastAng=a;job.lastMove=now();job.vel=0;
+ job.boost=(e.pointerType==="touch"||e.pointerType==="pen")?1.35:1;
 }
 function crankMove(e){
  let j=job;
  if(!j||!j.touching||e.pointerId!==j.pid||state.step!==0||j.done)return;
+ /* phones coalesce touch moves; replay every sub-point so no angle is lost */
+ let pts=(e.getCoalescedEvents&&e.getCoalescedEvents())||[];
+ if(!pts.length)pts=[e];
+ for(let k=0;k<pts.length;k++){
+  if(j.done||j.jammed)return;
+  crankMovePoint(pts[k]);
+ }
+}
+function crankMovePoint(e){
+ let j=job;
  let a=crankAngleOf(e);
  if(a===null){j.lastAng=null;return}
- if(j.lastAng===null){j.lastAng=a;j.lastMove=now();return}
+ let t=e.timeStamp||now();
+ if(j.lastAng===null){j.lastAng=a;j.lastMove=t;return}
  let delta=Math.atan2(Math.sin(a-j.lastAng),Math.cos(a-j.lastAng));
  j.lastAng=a;
- if(Math.abs(delta)>1.25)return;
- let t=now(),dt=Math.max(8,t-j.lastMove);j.lastMove=t;
+ /* a lagged/coalesced segment is still real cranking: count it, never drop it */
+ let dt=Math.max(4,t-j.lastMove);j.lastMove=t;
  j.crankAng+=delta;
  if(!j.dir&&Math.abs(delta)>.02)j.dir=Math.sign(delta);
  if(!j.dir)return;
  j.net+=delta*j.dir;
+ if(j.maxNet<.4&&j.net<-1.2){j.dir*=-1;j.net=-j.net;j.maxNet=j.net}
+ /* small finger wobble on a tiny orbit must not erase earned angle */
+ if(j.net<j.maxNet-.35)j.net=j.maxNet-.35;
  let fresh=Math.max(0,j.net-j.maxNet);
  j.maxNet=Math.max(j.maxNet,j.net);
  if(fresh<=0){j.speed*=.85;renderCrankSpeed();return}
- let revs=fresh/(2*Math.PI),inst=revs/(dt/1000);
- j.speed=j.speed*.55+inst*.45;
+ let revs=fresh/(2*Math.PI),inst=Math.min(2.8,revs/(dt/1000));
+ j.speed=j.boost>1?j.speed*.7+inst*.3:j.speed*.55+inst*.45;
  j.vel=j.speed*j.dir;
- crankProduce(j,revs,j.speed,t);
+ crankProduce(j,Math.min(revs,.5),j.speed,now());
 }
 function crankUp(e){
  let j=job;
