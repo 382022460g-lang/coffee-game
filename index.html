@@ -372,13 +372,6 @@ body:has(#shell.playing){overflow:hidden;position:fixed;inset:0;width:100%;}
 .crankHint .spinIco:after{content:"";position:absolute;right:-5px;top:50%;width:13px;height:13px;border-radius:50%;background:#fa733d;border:2.4px solid #34251e;transform:translateY(-50%)}
 @keyframes crankSpin{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.crankHint .spinIco{animation:none}}
-.speedRow{display:flex;align-items:center;gap:10px;margin-bottom:12px;font-size:13.5px;font-weight:800;color:#76503a}
-.speedBar{position:relative;flex:1;height:20px;border:2px solid #34251e;border-radius:99px;background:#fff;overflow:hidden}
-.speedBar .speedZone{position:absolute;top:0;height:100%;left:16%;width:44%;background:#a8cf92;border-inline:2px dashed #376744}
-.speedBar .speedDanger{position:absolute;top:0;height:100%;right:0;width:20%;background:repeating-linear-gradient(-55deg,#f0b09a 0 8px,#e8a183 8px 16px)}
-#speedFill{position:absolute;left:0;top:0;height:100%;width:0;background:repeating-linear-gradient(-55deg,#f29b4a 0 8px,#f6c453 8px 16px)}
-#speedFill.tooFast{background:repeating-linear-gradient(-55deg,#c94f30 0 8px,#e0684b 8px 16px)}
-#speedLabel{white-space:nowrap;min-width:76px;text-align:right;color:#34251e}
 @media(max-width:760px){.grindRow{gap:8px}.grindRow button{font-size:18px;padding:7px 4px 9px}#grindStop{min-height:56px}.crankHint{font-size:13.5px;margin-bottom:7px}.grindRead{margin-bottom:3px}.grindRead b{font-size:21px}.grindScale{height:24px;margin-bottom:9px}}
 @media(max-width:760px) and (max-height:920px){.playing #ticket .queue{display:none}.playing #steps{margin:6px 0 8px}.playing h2{font-size:20px;margin:4px 0}.playing #hint{margin:3px 0 8px}}
 </style></head><body><div id="shell" class="home">
@@ -1743,7 +1736,6 @@ function setup(i){
    pad.innerHTML='<div class="grindRead"><span>已出粉 <b id="grindGrams">0.0</b> 克</span><span class="goal">目标 <b>'+job.goal.toFixed(1)+'</b> 克</span></div>'
     +'<div class="grindScale"><i class="grindZone" style="left:'+((job.goal-.5)/scale*100)+'%;width:'+(100/scale)+'%"></i><i id="grindFill"></i></div>'
     +'<div class="crankHint"><span class="spinIco"></span><span>在画面上按住橙色摇柄，手指画圈摇起来</span></div>'
-    +'<div class="speedRow"><span>转速</span><div class="speedBar"><i class="speedDanger"></i><i class="speedZone"></i><i id="speedFill"></i></div><span id="speedLabel">还没摇</span></div>'
     +'<div class="grindRow"><button id="grindStop" type="button" disabled>停！称重判定<small>到了目标克数再停</small></button></div>';
    $("propGrind").classList.remove("active");
    $("powderMound").setAttribute("ry",2);$("powderMound").setAttribute("rx",12);
@@ -1779,10 +1771,7 @@ function renderGrind(){
  renderCrankSpeed();
 }
 function renderCrankSpeed(){
- let j=job,fill=$("speedFill");if(!fill)return;
- fill.style.width=clamp(j.speed/3*100,0,100)+"%";
- fill.classList.toggle("tooFast",j.speed>2);
- $("speedLabel").textContent=j.speed>2?"太猛！洒粉":j.speed>.35?"匀速正好":j.speed>.05?"慢慢摇":"还没摇";
+ let j=job;
  $("grindLamp").setAttribute("fill",j.speed>2?"#e0684b":j.speed>.05?"#5d9c59":"#f6c453");
 }
 function crankProduce(j,dRev,speed,t){
