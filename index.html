@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
 <meta name="color-scheme" content="light" />
-<title>咖啡冲刺 V1.9 · 整杯打翻 · 客人订单 · 60 秒挑战</title>
+<title>咖啡冲刺 V1.9 · 整杯打翻 · 客人订单 · 150 秒挑战</title>
 <link rel="icon" href="data:,">
 <style>
   :root{
@@ -199,7 +199,7 @@ h2{font-size:clamp(24px,2.5vw,34px);line-height:1.25;margin:8px 0}
 #sweet{background:#86bc79;border-inline:2px solid #376744}
 #sweet:after{content:"";position:absolute;left:40%;width:20%;height:100%;background:#ffe478}
 #pin{width:7px;border-radius:5px;background:#321f18;box-shadow:0 0 0 2px white;transform:translateX(-50%)}
-#feedback{position:absolute;pointer-events:none;left:50%;bottom:8%;background:#332318f5;color:#ffda76;font-size:clamp(16px,2vw,26px);font-weight:900;padding:9px 15px;white-space:nowrap;border-radius:16px;opacity:0;transform:translateX(-50%)}
+#feedback{position:absolute;pointer-events:none;left:50%;top:10px;max-width:94%;text-align:center;background:#332318f5;color:#ffda76;font-size:clamp(13px,1.6vw,20px);font-weight:900;padding:6px 11px;border-radius:13px;opacity:0;transform:translateX(-50%)}
 #popper,#art{position:absolute;inset:0;touch-action:none}
 #popper{background:#33180926}
 #popper button{position:absolute;border-radius:50%;aspect-ratio:1;width:15%;border:2px solid #63442e;background:radial-gradient(circle at 32% 24%,white 7%,#fff6d2 12%,#f8dba5 60%,#e4a76b 80%);box-shadow:0 5px 0 #4b291d52;font-size:clamp(19px,3vw,34px);transform:translate(-50%,-50%);color:#804225}
@@ -252,7 +252,9 @@ h2{font-size:clamp(24px,2.5vw,34px);line-height:1.25;margin:8px 0}
 #popper button:not(.bad):after{content:"";position:absolute;inset:6%;border:2px solid #fff8e7aa;border-radius:50%}
 #popper .bad{width:13%}
 #feedback{z-index:16}
-#picture{background:#1c1a18}
+/* stage letterbox area blends with the scene (cream wall over black
+   counter) instead of showing black bars around the picture */
+#picture{background:linear-gradient(#fffaf0 0 78.4%,#2b2825 78.4% 100%)}
 @media(prefers-reduced-motion:no-preference){
  #popper button{animation:floatBubble 1.7s ease-in-out infinite alternate}
  @keyframes floatBubble{from{translate:0 -4px}to{translate:0 5px}}
@@ -298,7 +300,8 @@ body{touch-action:pan-y;-webkit-touch-callout:none;
 .stage,#control,#bench,#art,#popper{touch-action:none;}
 img,svg{-webkit-user-drag:none;}
 /* 游戏进行中锁住页面滚动，拖动只作用在游戏区 */
-body:has(#shell.playing){overflow:hidden;position:fixed;inset:0;width:100%;}
+/* 只在制作进行中锁滚动；一杯完成（presenting）后放开，能滑到最下面按钮 */
+body:has(#shell.playing:not(.presenting)){overflow:hidden;position:fixed;inset:0;width:100%;}
 @media(max-width:760px){
   body{padding-bottom:max(20px,env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));}
   #muteBtn{min-height:40px;}
@@ -401,9 +404,94 @@ body:has(#shell.playing){overflow:hidden;position:fixed;inset:0;width:100%;}
 .catchRead{display:flex;justify-content:space-between;font-size:15px;font-weight:800;color:#76503a;margin-bottom:6px}
 .catchRead b{font-size:22px;color:#34251e}
 #windRead{color:#2e6b7a}
+
+/* ===== 客人订单卡：移到页面上方，读秒/连击/分数 HUD 下面 ===== */
+#orderCard{background:#fffaf0;border:2.5px solid #34251e;border-radius:18px;
+ box-shadow:0 4px #3a291e;padding:10px 16px 12px;margin-bottom:12px}
+#orderCard #patienceWrap{margin-bottom:7px}
+.presenting #orderCard{display:none}
+/* ===== 结算页放开上下滑动（制作中锁滚动保留） ===== */
+body:has(#shell.presenting),body:has(#shell.ranking),body:has(#shell.home){
+ overflow:visible;position:static;height:auto;touch-action:pan-y}
+.presenting #panel,.ranking #panel{padding-bottom:30px}
+@media(max-width:760px){
+ #orderCard{padding:8px 11px 9px;margin-bottom:9px;border-radius:14px;box-shadow:0 3px #3a291e}
+ #orderCard #patienceWrap{margin-bottom:5px}
+ #orderCard .patRow{font-size:12.5px}
+ #ticket .cust{gap:6px}
+ .presenting #panel,.ranking #panel{padding-bottom:26px}
+}
+@media(max-height:710px) and (max-width:760px){
+ #orderCard{padding:6px 10px 7px;margin-bottom:7px}
+ #orderCard #patienceWrap{margin-bottom:4px}
+}
+/* ===== 一屏完整：只压纯文字区（顶部栏/HUD/订单卡/底部文字面板），
+   舞台尺寸比例位置与交互区一律不动 ===== */
+@media(max-width:760px){
+ body{padding-top:6px;
+   padding-bottom:max(10px,env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));}
+ header{padding:2px 2px 7px;font-size:11.5px}
+ .brand{font-size:15px;gap:7px}
+ .bean{width:17px;height:23px}
+ #muteBtn{padding:4px 10px;font-size:12.5px;min-height:34px}
+ #hud{padding:6px 12px 11px;margin-bottom:7px;font-size:12.5px;gap:6px;border-radius:13px}
+ #clock,#score{font-size:17px}
+ #orderCard{padding:6px 11px 7px;margin-bottom:7px}
+ #orderCard #patienceWrap{margin-bottom:4px}
+ #patienceWrap .patRow{font-size:11.5px;gap:6px}
+ #patBar{height:8px;margin-top:3px;border-width:1.6px}
+ #ticket .cust{gap:6px}
+ #ticket .avatar{width:27px;height:27px;flex-basis:27px;font-size:14px}
+ #ticket .custName{font-size:14px}
+ #ticket .pers{font-size:11px;padding:0 7px}
+ #ticket .drinkName{font-size:16px}
+ #ticket .reqTag{font-size:11.5px;padding:0 7px}
+ #ticket .custSay,#ticket .queue{display:none}
+ #panel{padding:10px 14px 12px}
+ #steps{margin:2px 0 7px;gap:3px}
+ #steps span{font-size:11px;padding:4px 0}
+ h2{font-size:19px;margin:3px 0}
+ #hint{font-size:13px;line-height:1.4;margin:3px 0 8px}
+ #boost{margin-top:7px;font-size:12px;min-height:17px}
+ .eyebrow{font-size:12px}
+ h1{font-size:clamp(27px,7.6vw,38px);margin:4px 0 2px}
+ #welcome p{font-size:13px;line-height:1.55;margin:7px 0 11px}
+ #welcome .primary,#end .primary{padding:10px;font-size:17px}
+ #welcome .secondary{margin-top:10px;padding:10px 14px;font-size:14px;min-height:46px}
+ .presenting #panel{padding:9px 14px 14px}
+ .ranking #panel{padding-bottom:16px}
+ #tabs{margin:8px 0}
+ #tabs button{min-height:36px;padding:4px 8px}
+ #back{margin-top:9px;min-height:36px}
+ #storage{margin:8px 0}
+}
+@media(max-width:760px) and (max-height:820px){
+ /* 矮屏制作中收起顶部栏（声音开关在开始前/结算后可用），给底部留位置 */
+ .playing header{display:none}
+ #hud{padding:5px 11px 10px;margin-bottom:6px}
+ #orderCard{padding:5px 10px 6px;margin-bottom:6px}
+ #panel{padding:8px 13px 10px}
+ #steps{margin:0 0 6px}
+ h2{font-size:18px;margin:2px 0}
+ #hint{margin:2px 0 7px}
+ #boost{margin-top:6px}
+}
+@media(max-width:760px) and (max-height:680px){
+ header{padding-bottom:5px}
+ #ticket .avatar{width:24px;height:24px;flex-basis:24px;font-size:13px}
+ #patienceWrap .patRow{font-size:11px}
+ #patBar{height:7px}
+ .playing #steps{display:none}
+ h2{font-size:17px}
+ #hint{font-size:12.5px;line-height:1.35}
+ #boost{font-size:11.5px;min-height:15px}
+ h1{font-size:26px}
+ #welcome p{margin:5px 0 9px}
+}
 </style></head><body><div id="shell" class="home">
-<header><span class="brand"><i class="bean"></i> 旭的咖啡店</span><span id="mode">60 秒挑战</span><button id="muteBtn">声音：开</button></header>
+<header><span class="brand"><i class="bean"></i> 哲的咖啡店</span><span id="mode">150 秒挑战</span><button id="muteBtn">声音：开</button></header>
 <div id="hud" hidden><b id="clock"></b><b id="score"></b><span id="chain"></span><span id="cups"></span><div><i id="bar"></i></div></div>
+<div id="orderCard" hidden><div id="patienceWrap"><div class="patRow"><b id="patLabel">客人耐心</b><span class="patSec" id="patSec"></span></div><div id="patBar"><i id="patFill"></i></div></div><div id="ticket"></div></div>
 <main>
 <section id="picture">
 <div class="stage" id="stage" aria-label="咖啡操作区"><svg id="sceneSvg" viewBox="0 0 840 640" preserveAspectRatio="xMidYMid slice" role="img"
@@ -851,10 +939,8 @@ body:has(#shell.playing){overflow:hidden;position:fixed;inset:0;width:100%;}
           <path d="M0 -11 C6 -2 9 3 9 8 a9 9 0 1 1 -18 0 C-9 3 -6 -2 0 -11Z" transform="translate(548 150)"/>
         </g>
 
-        <!-- paper grain + the thin black bars, like the videos -->
+        <!-- no black bars: the cafe wall and counter run edge to edge -->
         <rect x="0" y="0" width="840" height="640" fill="none" pointer-events="none"/>
-        <rect x="0" y="0" width="840" height="24" fill="#1c1a18"/>
-        <rect x="0" y="616" width="840" height="24" fill="#1c1a18"/>
       </svg>
 <div id="art" hidden>
 <svg viewBox="0 0 400 400" id="topCup" aria-label="沿虚线描出拉花">
@@ -940,13 +1026,13 @@ body:has(#shell.playing){overflow:hidden;position:fixed;inset:0;width:100%;}
 <section id="panel">
 <div id="welcome">
 <div class="eyebrow">限时营业　·　V1.9 整杯打翻版</div>
-<h1>咖啡冲刺<span>60<small> 秒</small></span></h1>
+<h1>咖啡冲刺<span>150<small> 秒</small></span></h1>
 <p>客人排队下单，各有各的要求和耐心。<br>摇满粉碗、按住压实、追着乱跑的萃取机接液滴；<br>摇柄会卡、牛奶会整杯打翻，拉花只有 3 秒！</p>
 <button class="primary" id="start">开始挑战　→</button>
 <button class="secondary" id="list">排行榜　<span id="record"></span></button>
 </div>
 <div id="work" hidden>
-<div id="patienceWrap"><div class="patRow"><b id="patLabel">客人耐心</b><span class="patSec" id="patSec"></span></div><div id="patBar"><i id="patFill"></i></div></div><div id="ticket"></div><div id="steps"></div>
+<div id="steps"></div>
 <div class="eyebrow" id="stepTitle"></div><h2 id="task"></h2>
 <p id="hint"></p><div id="control"></div><div id="boost"></div>
 </div>
@@ -1000,7 +1086,7 @@ function makeOrder(){
  else if(reqType==="steamLight"){req.label="奶温别太高 · 转 2.8 圈";req.short="奶温低"}
  else if(reqType==="art"){req.label="指定"+art[1]+"拉花";req.short=art[1]+"拉花"}
  else{req.label="赶时间 · 小费翻倍";req.short="赶时间"}
- var patience=38*P.pat*(reqType==="rush"?.72:1);
+ var patience=60*P.pat*(reqType==="rush"?.72:1);
  return {name:drink.name,temp:drink.temp,note:drink.note,art:art[0],artName:art[1],
    person:person.name,color:person.color,pers:pers,say:P.say,req:req,
    patience:patience,tipMul:P.tip*(reqType==="rush"?2:1),reqMul:pers==="挑剔"?2:1};
@@ -1564,7 +1650,7 @@ const stage=$("stage"),shell=$("shell"),pad=$("control"),now=()=>performance.now
 let run=null,job=null,flash,view="today",rows,latest,seq=0;
 function screen(mode){
  shell.className=mode;
- $("welcome").hidden=mode!=="home";$("hud").hidden=$("work").hidden=mode!=="playing";
+ $("welcome").hidden=mode!=="home";$("hud").hidden=$("work").hidden=$("orderCard").hidden=mode!=="playing";
  $("end").hidden=mode!=="ranking";$("art").hidden=$("popper").hidden=true;$("spillLayer").innerHTML="";
  $("serveCup").style.display="none";showProp(-1);setArmLayer(false);boss.mode="idle";setExpr("smile");
  state.holding=state.extracting=false;noiseStop();$("feedback").style.opacity=0;
@@ -1579,7 +1665,7 @@ function updateHUD(t){
   run.sec=sec;$("clock").textContent=sec+" 秒";shell.classList.toggle("rush",sec<=10);
   if(sec<=10&&sec>0)blip(640+20*(10-sec),.05);
  }
- $("bar").style.transform="scaleX("+left/60000+")";
+ $("bar").style.transform="scaleX("+left/150000+")";
  $("score").textContent=run.points+" 分";$("cups").textContent=run.cups+" 杯";
  $("chain").textContent=run.combo+" 连击";
  let hot=run.hot>t;
@@ -1589,9 +1675,9 @@ function updateHUD(t){
 }
 function factor(){return 1+Math.min(10,Math.max(0,run.combo-1))*.1}
 function start(){
- $("guide").style.display="";$("boost").hidden=false;$("patienceWrap").hidden=false;$("mode").textContent="客人订单 · 60 秒";
+ $("guide").style.display="";$("boost").hidden=false;$("patienceWrap").hidden=false;$("mode").textContent="客人订单 · 150 秒";
  seq++;audio();blip(580,.09);screen("playing");
- run={id:Date.now().toString(36)+'-'+Math.random().toString(36).slice(2),end:now()+60000,cups:0,points:0,combo:0,best:0,streak:0,hot:0,perfect:0,
+ run={id:Date.now().toString(36)+'-'+Math.random().toString(36).slice(2),end:now()+150000,cups:0,points:0,combo:0,best:0,streak:0,hot:0,perfect:0,
    lost:0,tips:0,mishaps:0,mishapsFixed:0,
    queue:[makeOrder(),makeOrder()],patLeft:0,patTotal:1,order:null};
  setup(0);updateHUD(now());window.scrollTo(0,0);
@@ -1642,6 +1728,7 @@ function presentCup(t,accuracy,points,bonus){
   if(j.finalCup){finish();return}
   const t2=now(),pause=t2-t;
   run.end+=pause;if(run.hot>t)run.hot+=pause;
+  window.scrollTo(0,0); /* 结算页滑下去点了下一杯，回到顶部再锁滚动制作 */
   shell.classList.remove("presenting");
   $("guide").style.display="";
   if(run.practice){
@@ -1715,9 +1802,9 @@ function setup(i){
    firstPerson(i);
  }else if(i===2){
    state.extracting=true;
-   job.need=16+Math.min(6,job.level*2);job.caught=0;job.missed=0;
+   job.need=13+Math.min(4,job.level);job.caught=0;job.missed=0; /* 接的滴数少一点，萃取别拖太久 */
    job.cupX=420;job.cupTx=420;job.drops=[];job.splats=[];
-   job.spawnAt=now()+500;job.machX=0;job.machTx=0;job.machAt=now()+900;
+   job.spawnAt=now()+400;job.machX=0;job.machTx=0;job.machAt=now()+600;
    text("接住咖啡液滴","萃取机在上面随机左右移动，液滴从出口直直掉下来。左右拖动杯子追着接，接满 "+job.need+" 滴进下一步，漏掉扣分！");
    pad.innerHTML='<div class="catchRead"><span>已接 <b id="catchN">0</b> / '+job.need+' 滴</span><span id="windRead">萃取机在乱跑！</span><span>漏 <b id="missN">0</b></span></div>'
     +'<div class="grindScale"><i id="grindFill"></i></div>'
@@ -1929,17 +2016,17 @@ function dropSplat(x){
 }
 function updateExtract(t,dtMs){
  let j=job,dt=Math.min(.05,dtMs/1000);
- if(t>=j.machAt){ /* the machine picks a new random spot up top */
-  j.machAt=t+1100+Math.random()*1500;
+ if(t>=j.machAt){ /* the machine picks a new random spot up top, sooner than before */
+  j.machAt=t+800+Math.random()*1000;
   j.machTx=Math.random()<.18?j.machX:(Math.random()*2-1)*(90+Math.random()*140);
  }
- let machGap=j.machTx-j.machX,machStep=(150+job.level*18)*dt;
+ let machGap=j.machTx-j.machX,machStep=(265+job.level*30)*dt; /* 萃取机挪得更快 */
  j.machX+=clamp(machGap,-machStep,machStep);
  let machShake=reduced?0:Math.sin(t/46)*1.1;
  $("extractMachine").setAttribute("transform","translate("+j.machX.toFixed(1)+" "+machShake.toFixed(1)+")");
  if(t>=j.spawnAt&&j.caught+j.drops.length<j.need+8){
   spawnDrop(t);
-  j.spawnAt=t+Math.max(430,760-job.level*45-Math.random()*180);
+  j.spawnAt=t+Math.max(380,680-job.level*40-Math.random()*160);
  }
  j.cupX=lerp(j.cupX,j.cupTx,1-Math.exp(-dt*16));
  for(let i=j.drops.length-1;i>=0;i--){
@@ -1956,7 +2043,6 @@ function updateExtract(t,dtMs){
   }else if(d.y>=602){
    d.el.remove();j.drops.splice(i,1);j.missed++;
    dropSplat(d.x);blip(170,.1,"triangle");
-   if(j.missed===1)notice("漏了一滴！萃取机又挪走了，追上去");
   }
  }
  for(let i=j.splats.length-1;i>=0;i--)
@@ -2387,7 +2473,7 @@ function finish(){
   prev.push(latest);prev.sort((a,b)=>b.points-a.points);
   memory=prev.slice(0,500);try{localStorage.setItem("coffee13",JSON.stringify(memory))}catch{temporary=true}
  }
- $("summary").innerHTML='<div class="eyebrow">'+(record?'刷新本机纪录！':'60 秒挑战结束')+'</div><h2><strong>'+end.points+'</strong> 分</h2><p>'+end.cups+' 杯　最高 '+end.best+' 连击　'+end.perfect+' 次完美</p><p>服务 '+end.cups+' 位客人'+(end.lost?' · '+end.lost+' 位等太久走了':"")+' · 小费共 '+end.tips+' 分'+(end.mishaps?' · 意外处理 '+end.mishapsFixed+'/'+end.mishaps:"")+'</p>';
+ $("summary").innerHTML='<div class="eyebrow">'+(record?'刷新本机纪录！':'150 秒挑战结束')+'</div><h2><strong>'+end.points+'</strong> 分</h2><p>'+end.cups+' 杯　最高 '+end.best+' 连击　'+end.perfect+' 次完美</p><p>服务 '+end.cups+' 位客人'+(end.lost?' · '+end.lost+' 位等太久走了':"")+' · 小费共 '+end.tips+' 分'+(end.mishaps?' · 意外处理 '+end.mishapsFixed+'/'+end.mishaps:"")+'</p>';
  $("again").textContent="再来一局　→";view="today";loadBoard(end.points?latest:null);
  window.scrollTo(0,0);
 }
