@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
 <meta name="color-scheme" content="light" />
-<title>咖啡冲刺 V1.6 · 手摇磨豆 · 客人订单 · 150 秒挑战</title>
+<title>咖啡冲刺 V1.7 · 接液滴 · 客人订单 · 150 秒挑战</title>
 <link rel="icon" href="data:,">
 <style>
   :root{
@@ -251,7 +251,7 @@ h2{font-size:clamp(24px,2.5vw,34px);line-height:1.25;margin:8px 0}
 #popper button:not(.bad){color:#fff9e4;box-shadow:inset -4px -5px 6px #c281476e,0 5px 0 #4b291d52}
 #popper button:not(.bad):after{content:"";position:absolute;inset:6%;border:2px solid #fff8e7aa;border-radius:50%}
 #popper .bad{width:13%}
-#feedback{z-index:2}
+#feedback{z-index:16}
 #picture{background:#1c1a18}
 @media(prefers-reduced-motion:no-preference){
  #popper button{animation:floatBubble 1.7s ease-in-out infinite alternate}
@@ -374,6 +374,26 @@ body:has(#shell.playing){overflow:hidden;position:fixed;inset:0;width:100%;}
 @media(prefers-reduced-motion:reduce){.crankHint .spinIco{animation:none}}
 @media(max-width:760px){.grindRow{gap:8px}.grindRow button{font-size:18px;padding:7px 4px 9px}#grindStop{min-height:56px}.crankHint{font-size:13.5px;margin-bottom:7px}.grindRead{margin-bottom:3px}.grindRead b{font-size:21px}.grindScale{height:24px;margin-bottom:9px}}
 @media(max-width:760px) and (max-height:920px){.playing #ticket .queue{display:none}.playing #steps{margin:6px 0 8px}.playing h2{font-size:20px;margin:4px 0}.playing #hint{margin:3px 0 8px}}
+
+/* ===== V1.7 真随机事件：奶渍 / 卡柄 ===== */
+#spillLayer{position:absolute;inset:0;z-index:15;pointer-events:none}
+.splat{position:absolute;pointer-events:auto;cursor:pointer;touch-action:none;
+ background:radial-gradient(ellipse at 42% 38%,#fffef8,#fff6e2 55%,#f0dcb4 82%,rgba(240,220,180,.25));
+ border-radius:58% 42% 63% 37%/45% 60% 40% 55%;
+ box-shadow:inset 0 0 0 2px rgba(217,185,138,.55),0 2px 5px rgba(80,55,25,.25);
+ transition:transform .16s ease,opacity .16s ease}
+.splat.wiped{transform:scale(.25);opacity:0}
+.splat:after{content:"";position:absolute;inset:18% 22%;border-radius:50%;
+ background:radial-gradient(ellipse at 40% 35%,rgba(255,255,255,.95),rgba(255,246,226,0) 70%)}
+#jamStat{font-weight:900;color:#b03a1b;font-size:16px;min-height:24px;margin-top:4px}
+#jamStat .pip{display:inline-block;width:15px;height:15px;border-radius:50%;border:2.2px solid #34251e;background:#fff;margin:0 2px;vertical-align:-2px}
+#jamStat .pip.done{background:#7fb069}
+.pressZone{position:absolute;top:0;height:100%;background:#a8cf92;border-inline:2px dashed #376744}
+#flowBar{position:absolute;left:0;top:0;height:100%;width:0}
+#flowBar.crack{background:#e0684b}
+.catchRead{display:flex;justify-content:space-between;font-size:15px;font-weight:800;color:#76503a;margin-bottom:6px}
+.catchRead b{font-size:22px;color:#34251e}
+#windRead{color:#2e6b7a}
 </style></head><body><div id="shell" class="home">
 <header><span class="brand"><i class="bean"></i> 旭的咖啡店</span><span id="mode">150 秒挑战</span><button id="muteBtn">声音：开</button></header>
 <div id="hud" hidden><b id="clock"></b><b id="score"></b><span id="chain"></span><span id="cups"></span><div><i id="bar"></i></div></div>
@@ -639,6 +659,11 @@ body:has(#shell.playing){overflow:hidden;position:fixed;inset:0;width:100%;}
             <circle cx="420" cy="368" r="15" fill="#4a4640"/>
             <circle cx="420" cy="368" r="6.5" fill="#d9dee2"/>
           </g>
+          <g id="jamFx" style="display:none" pointer-events="none">
+            <circle r="34" fill="none" stroke="#e0684b" stroke-width="4" stroke-dasharray="7 7"/>
+            <path d="M-26 -20 l14 12 l-10 6 l16 10 M24 -24 l-12 14 l11 5 l-14 12 M-4 -34 l3 16 l-9 8" fill="none" stroke="#38200e" stroke-width="3.4"/>
+            <text y="-48" text-anchor="middle" font-size="27" font-weight="900" fill="#b03a1b" stroke="#fffaf0" stroke-width="5" paint-order="stroke">卡住了！连点摇柄</text>
+          </g>
           <g class="falling" fill="#8a5a30" stroke="none">
             <circle cx="412" cy="502" r="3.4"/><circle cx="421" cy="508" r="3.4"/><circle cx="429" cy="501" r="3.4"/>
           </g>
@@ -685,27 +710,28 @@ body:has(#shell.playing){overflow:hidden;position:fixed;inset:0;width:100%;}
           <g id="tampPips"></g>
         </g>
 
-        <!-- 3 extract -->
+        <!-- 3 extract: catch the falling drops, wind blows them sideways -->
         <g id="propExtract" style="display:none" stroke="#2e2a26" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
-          <rect x="307" y="322" width="226" height="112" rx="21" fill="#fdf6e7"/>
-          <path d="M307 354 h226" stroke="#d8cbb2" stroke-width="3"/>
-          <circle cx="345" cy="387" r="16" fill="#fffdf7"/>
-          <path d="M345 387 l7 -8" stroke-width="3.2"/>
-          <rect x="449" y="373" width="56" height="23" rx="9" fill="#4a4640"/>
-          <circle id="extractLamp" cx="490" cy="384" r="7" fill="#8a8a8a"/>
-          <path d="M373 434 h94 l-10 29 h-74z" fill="#d9dee2"/>
-          <path d="M369 463 h102 l-9 26 a10 10 0 0 1 -10 8 h-64 a10 10 0 0 1 -10 -8z" fill="#c3cbd1"/>
-          <rect x="463" y="471" width="92" height="19" rx="9.5" fill="#3c3833" transform="rotate(12 463 471)"/>
-          <path d="M403 497 l5 14 M437 497 l-5 14" stroke="#aab2ba" stroke-width="7"/>
-          <rect id="stream" x="416" y="510" width="8" height="0" rx="4" fill="#a06a34" stroke="none"/>
-          <rect x="337" y="592" width="166" height="13" rx="6.5" fill="#57524b"/>
-          <path d="M367 536 h106 l-9 45 a14 14 0 0 1 -14 11 h-60 a14 14 0 0 1 -14 -11z" fill="#fffdf7"/>
-          <path d="M473 548 q35 4 27 25 q-7 19 -35 15" fill="none" stroke-width="9"/>
-          <g clip-path="url(#extractCupClip)" stroke="none">
-            <rect id="cupLiquid" x="364" y="590" width="112" height="0" fill="#7d4f22"/>
-            <rect id="cupCrema" x="364" y="590" width="112" height="0" fill="#d9a45c"/>
+          <rect x="322" y="232" width="196" height="104" rx="20" fill="#fdf6e7"/>
+          <path d="M322 262 h196" stroke="#d8cbb2" stroke-width="3"/>
+          <circle cx="362" cy="296" r="16" fill="#fffdf7"/>
+          <path d="M362 296 l7 -8" stroke-width="3.2"/>
+          <rect x="448" y="284" width="52" height="22" rx="9" fill="#4a4640"/>
+          <circle id="extractLamp" cx="487" cy="295" r="7" fill="#6b9a50"/>
+          <path d="M373 336 h94 l-10 27 h-74z" fill="#d9dee2"/>
+          <path d="M369 363 h102 l-9 24 a10 10 0 0 1 -10 8 h-64 a10 10 0 0 1 -10 -8z" fill="#c3cbd1"/>
+          <rect x="463" y="371" width="92" height="19" rx="9.5" fill="#3c3833" transform="rotate(12 463 371)"/>
+          <path d="M404 395 l4 13 M436 395 l-4 13" stroke="#aab2ba" stroke-width="7"/>
+          <g id="windG" stroke="#9fc4cf" stroke-width="4" fill="none" opacity="0" pointer-events="none"></g>
+          <g id="dropsG" pointer-events="none"></g>
+          <g id="catchCup">
+            <ellipse cx="420" cy="598" rx="74" ry="11" fill="#fdf6e7"/>
+            <path d="M367 545 h106 l-9 45 a14 14 0 0 1 -14 11 h-60 a14 14 0 0 1 -14 -11z" fill="#fffdf7"/>
+            <path d="M473 557 q35 4 27 25 q-7 19 -35 15" fill="none" stroke-width="9"/>
+            <path id="cupLiquidPath" d="" fill="#7d4f22" stroke="none"/>
+            <ellipse id="cupCremaTop" cx="420" cy="588" rx="38" ry="5" fill="#d9a45c" stroke="none" style="display:none"/>
+            <ellipse cx="420" cy="546" rx="53" ry="6.5" fill="none" stroke-width="2.4"/>
           </g>
-          <ellipse cx="420" cy="537" rx="53" ry="6.5" fill="#fdf6e7" stroke-width="2.4"/>
         </g>
 
         <!-- 4 steam -->
@@ -864,6 +890,10 @@ body:has(#shell.playing){overflow:hidden;position:fixed;inset:0;width:100%;}
   <circle cx="200" cy="191" r="133" fill="url(#ground14)"/>
   <g id="grains14"/><g id="hills14"/>
  </g>
+ <g id="cracks14" opacity="0" stroke="#2a1408" stroke-width="3.2" fill="none" stroke-linecap="round" pointer-events="none">
+  <path d="M200 191 l-38 -22 l-30 8 l-34 -18 M200 191 l30 -34 l36 4 l30 -24 M200 191 l-14 42 l-38 22 M200 191 l44 26 l34 -6 M200 191 l6 -52 M162 169 l-8 -34 M230 157 l18 -30"/>
+ </g>
+ <circle id="puckShade" cx="200" cy="191" r="133" fill="#2a1408" opacity="0" pointer-events="none"/>
  <g id="milk14" clip-path="url(#bowl14)">
   <circle cx="200" cy="191" r="133" fill="url(#cream14)"/>
   <g id="spin14"/><g id="froth14"/>
@@ -897,13 +927,13 @@ body:has(#shell.playing){overflow:hidden;position:fixed;inset:0;width:100%;}
 </g>
 </svg>
 </div>
-<div id="popper" hidden></div><div id="feedback" role="status"></div><div id="event" hidden><div class="evMess" id="evMess"></div><div class="evCard"><div class="evIcon" id="evIcon"></div><h3 id="evTitle"></h3><p id="evDesc"></p><div class="evPips" id="evPips"></div><button id="evTap" type="button"></button><div class="evTimer"><i id="evTimerFill"></i></div></div></div>
+<div id="popper" hidden></div><div id="spillLayer"></div><div id="feedback" role="status"></div>
 </div></section>
 <section id="panel">
 <div id="welcome">
-<div class="eyebrow">限时营业　·　V1.6 手摇磨豆版</div>
+<div class="eyebrow">限时营业　·　V1.7 接液滴版</div>
 <h1>咖啡冲刺<span>150<small> 秒</small></span></h1>
-<p>客人排队下单，各有各的要求和耐心。<br>手摇磨豆、慢慢萃取，每一步都做扎实；<br>做对要求拿小费，牛奶洒了也得赶紧处理！</p>
+<p>客人排队下单，各有各的要求和耐心。<br>摇满粉碗、按住压实、迎着风接住咖啡液滴；<br>摇柄会卡、牛奶会真洒出来，手忙脚乱才是营业！</p>
 <button class="primary" id="start">开始挑战　→</button>
 <button id="practice" class="secondary">单练拉花　<span>看老板递杯 →</span></button>
 <button class="secondary" id="list">排行榜　<span id="record"></span></button>
@@ -958,7 +988,7 @@ function makeOrder(){
  var art=ART_TYPES[Math.floor(Math.random()*ART_TYPES.length)];
  var reqType=["extract","steamThick","steamLight","art","rush"][Math.floor(Math.random()*5)];
  var req={type:reqType};
- if(reqType==="extract"){req.goal=34+Math.floor(Math.random()*7);req.label="萃取要 "+req.goal+" 克";req.short="萃取"+req.goal+"g"}
+ if(reqType==="extract"){req.goal=34+Math.floor(Math.random()*7);req.label="萃取接液滴别漏太多";req.short="接液滴"}
  else if(reqType==="steamThick"){req.label="奶泡要厚 · 转 4.2 圈";req.short="奶泡厚"}
  else if(reqType==="steamLight"){req.label="奶温别太高 · 转 2.8 圈";req.short="奶温低"}
  else if(reqType==="art"){req.label="指定"+art[1]+"拉花";req.short=art[1]+"拉花"}
@@ -1010,80 +1040,7 @@ function customerLeaves(){
  setup(0);updateHUD(now());
 }
 
-/* ---------- random events: quick-tap interruptions between steps ---------- */
-var EVENTS={
- milk:{title:"牛奶洒了！",desc:"奶洒了一地，快擦干净，别让客人看见！",action:"擦！擦！擦！",taps:6,time:4600,
-   win:"擦干净了",lose:"奶渍没擦掉",mess:"#f3e3c2",
-   icon:'<svg viewBox="0 0 64 64"><path d="M22 8h20l4 10v34a4 4 0 0 1-4 4H22a4 4 0 0 1-4-4V18z" fill="#fffdf7" stroke="#34251e" stroke-width="3"/><path d="M18 18h28M26 8l6 10 6-10" fill="none" stroke="#34251e" stroke-width="3"/><ellipse cx="32" cy="40" rx="8" ry="10" fill="#f6c453" stroke="#34251e" stroke-width="2.4"/><path d="M8 58q10-5 18 0t18 0 12-2" fill="none" stroke="#d9b98a" stroke-width="4" stroke-linecap="round"/></svg>'},
- beans:{title:"磨豆机卡豆了！",desc:"豆子卡住了，拍一拍机器让它吐出来！",action:"拍！拍！拍！",taps:6,time:4600,
-   win:"豆子通了",lose:"机器还卡着",mess:"#c89b66",
-   icon:'<svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="13" fill="#f6c453" stroke="#34251e" stroke-width="3"/><g stroke="#34251e" stroke-width="5" stroke-linecap="round"><path d="M32 6v9M32 49v9M6 32h9M49 32h9M14 14l6 6M44 44l6 6M50 14l-6 6M20 44l-6 6"/></g><circle cx="32" cy="32" r="5" fill="#fffdf7" stroke="#34251e" stroke-width="2.4"/></svg>'},
- rush:{title:"客人催单了！",desc:"客人开始敲桌子，快安抚一下！",action:"马上好！马上好！",taps:4,time:4000,
-   win:"客人安静下来了",lose:"客人更不耐烦了",mess:"#f6c9c0",
-   icon:'<svg viewBox="0 0 64 64"><path d="M32 8a20 20 0 0 1 20 20c0 12 4 16 7 19H5c3-3 7-7 7-19A20 20 0 0 1 32 8z" fill="#f9d976" stroke="#34251e" stroke-width="3" stroke-linejoin="round"/><circle cx="32" cy="54" r="6" fill="#e0684b" stroke="#34251e" stroke-width="2.6"/><path d="M26 8a6 6 0 0 1 12 0" fill="none" stroke="#34251e" stroke-width="3"/></svg>'},
- steam:{title:"蒸汽喷溅！",desc:"蒸汽棒喷水了，快关小一点！",action:"关蒸汽！",taps:5,time:4300,
-   win:"蒸汽稳住了",lose:"被蒸汽喷了一脸",mess:"#cfe0e6",
-   icon:'<svg viewBox="0 0 64 64"><g fill="none" stroke="#7fa8b5" stroke-width="5" stroke-linecap="round"><path d="M18 56q-7-10 0-18t0-18"/><path d="M34 58q-7-10 0-18t0-20"/><path d="M50 56q-7-10 0-18t0-18"/></g></svg>'}
-};
-var EVENT_POOL={1:["rush","beans"],2:["beans","rush"],3:["milk","steam"],4:["milk","rush","steam"]};
-function maybeEvent(nextStep){
- if(run.practice||run.event||nextStep===0)return false;
- if(run.end-now()<6000)return false;
- var guaranteed=run.cups===0&&run.eventsThisCup===0&&nextStep===3;
- var cap=run.cups>=4?2:1;
- if(run.eventsThisCup>=cap)return false;
- if(!guaranteed&&Math.random()>(run.eventsThisCup?0.25:0.42))return false;
- var pool=EVENT_POOL[nextStep]||["milk"];
- var id=guaranteed?"milk":pool[Math.floor(Math.random()*pool.length)];
- startEvent(id,nextStep);
- return true;
-}
-function startEvent(id,nextStep){
- var def=EVENTS[id],t=now();
- run.event={id:id,def:def,next:nextStep,started:t,
-   left:def.taps+(run.cups>=3?1:0),taps:def.taps+(run.cups>=3?1:0),
-   until:t+Math.max(3200,def.time-run.cups*250)};
- run.eventsThisCup++;
- noiseStop();setExpr("effort");
- $("evIcon").innerHTML=def.icon;
- $("evTitle").textContent=def.title;
- $("evDesc").textContent=def.desc;
- $("evTap").textContent=def.action;
- $("evMess").style.background="radial-gradient(ellipse at 42% 38%,#fffdf4,"+def.mess+" 62%,#d9b98a)";
- renderEventPips();
- $("event").hidden=false;
- blip(880,.09);setTimeout(function(){blip(880,.09)},130);
-}
-function renderEventPips(){
- var ev=run.event,html="";
- for(var i=0;i<ev.taps;i++)html+='<i class="'+(i<ev.taps-ev.left?"done":"")+'"></i>';
- $("evPips").innerHTML=html;
- $("evMess").style.width=(16+58*ev.left/ev.taps)+"%";
-}
-function tapEvent(){
- var ev=run&&run.event;
- if(!ev)return;
- ev.left--;
- blip(420+(ev.taps-ev.left)*70,.06,"triangle");
- renderEventPips();
- if(ev.left<=0)resolveEvent(true);
-}
-function resolveEvent(win){
- var ev=run.event;if(!ev)return;
- var t=now(),dur=t-ev.started;
- run.event=null;run.lastEventEnd=t;
- run.end+=dur;if(run.hot>ev.started)run.hot+=dur; /* clocks pause during the event */
- run.eventsDone++;if(win)run.eventsWon++;
- var delta=win?(run.hot>t?100:50):-50;
- run.points=Math.max(0,run.points+delta);
- run.patLeft=clamp(run.patLeft+(win?(ev.id==="rush"?6000:3000):-6000),3500,run.patTotal);
- $("event").hidden=true;
- notice((win?ev.def.win:ev.def.lose)+" "+(delta>0?"+":"−")+Math.abs(delta));
- blip(win?980:180,.18);
- setExpr(win?"grin":"frown");
- setup(ev.next);updatePatienceUI();updateHUD(t);
-}
-$("evTap").addEventListener("pointerdown",function(e){e.preventDefault();tapEvent()});
+/* random mishaps happen inside the steps: crank jam while grinding, milk spill while steaming */
 
 var STEP_NAMES=["磨豆","压粉","萃取","打奶泡","拉花"];
 var state={orderNo:1,coins:0,total:0,step:-1,scores:[],order:null,customer:"",
@@ -1330,7 +1287,8 @@ function bossTargets(now){
       setPose("R","fist",clamp(Math.sin(ca)*26,-26,26));
       body={x:2+sh+Math.cos(ca)*2.2,y:3+Math.sin(ca)*1.6,rot:1.5+Math.sin(ca)*.8,sq:.995};
       head={x:sh*.5+Math.cos(ca)*2,y:6,rot:2+Math.sin(ca)*1.4*osc};
-      $("crankG").setAttribute("transform","rotate("+(ca*57.2958).toFixed(1)+" 420 368)");
+      var jamShake=(typeof job!=="undefined"&&job&&job.jamShakeUntil>now)?Math.sin(now/28)*4*osc:0;
+      $("crankG").setAttribute("transform","translate("+jamShake.toFixed(1)+" 0) rotate("+(ca*57.2958).toFixed(1)+" 420 368)");
       $("grinderG").setAttribute("transform","translate("+sh.toFixed(1)+" 0)");
       $("grindPorta").setAttribute("transform","translate("+(sh*.5).toFixed(1)+" 0)");
     }else if(state.step===1){ /* tamp: each tap, he presses once and lifts back up */
@@ -1341,12 +1299,12 @@ function bossTargets(now){
       $("tamperG").setAttribute("transform",
         "translate(0 "+press.toFixed(1)+") rotate("+(Math.sin(now/55)*pn*.7*osc).toFixed(2)+" 420 400)");
       $("tampBurst").setAttribute("opacity",pn>.93?((pn-.93)/.07).toFixed(2):"0");
-    }else if(state.step===2){ /* extract: hand on the handle, eyes on the stream, nodding along */
-      var trem=state.extracting?Math.sin(now/40)*1.2*osc:0;
-      L={x:344,y:388}; R={x:552+trem,y:492};
-      body={x:1,y:3,rot:1.2,sq:.996};
-      head={x:0,y:8+(state.extracting?Math.abs(Math.sin(t*3.4))*3.4*osc:0),
-            rot:1.5+(state.extracting?Math.sin(t*3.4)*2.1*osc:0)};
+    }else if(state.step===2){ /* extract: left hand on the machine, right hand slides the cup under the drops */
+      var cupX=(typeof job!=="undefined"&&job&&job.cupX)||420;
+      L={x:352,y:296}; R={x:cupX+98,y:568};
+      setPose("R","fist",-70);
+      body={x:(cupX-420)*.04,y:3,rot:clamp((cupX-420)/110,-3,3),sq:.996};
+      head={x:(cupX-420)*.035,y:9,rot:clamp((cupX-420)/70,-5,5)};
     }else if(state.step===3){ /* steam: he sways side to side, swirling the pitcher */
       var sw=state.holding?osc:0;
       var ang=t*7, ox=Math.cos(ang)*7*sw, oy=Math.sin(ang)*4*sw;
@@ -1584,7 +1542,7 @@ let run=null,job=null,flash,view="today",rows,latest,seq=0;
 function screen(mode){
  shell.className=mode;
  $("welcome").hidden=mode!=="home";$("hud").hidden=$("work").hidden=mode!=="playing";
- $("end").hidden=mode!=="ranking";$("art").hidden=$("popper").hidden=true;$("event").hidden=true;
+ $("end").hidden=mode!=="ranking";$("art").hidden=$("popper").hidden=true;$("spillLayer").innerHTML="";
  $("serveCup").style.display="none";showProp(-1);boss.mode="idle";setExpr("smile");
  state.holding=state.extracting=false;noiseStop();$("feedback").style.opacity=0;
 }
@@ -1617,7 +1575,7 @@ function start(){
  $("guide").style.display="";$("boost").hidden=false;$("patienceWrap").hidden=false;$("mode").textContent="客人订单 · 150 秒";
  seq++;audio();blip(580,.09);screen("playing");
  run={id:Date.now().toString(36)+'-'+Math.random().toString(36).slice(2),end:now()+150000,cups:0,points:0,combo:0,best:0,streak:0,hot:0,perfect:0,
-   lost:0,tips:0,eventsDone:0,eventsWon:0,event:null,eventsThisCup:0,lastEventEnd:0,
+   lost:0,tips:0,mishaps:0,mishapsFixed:0,
    queue:[makeOrder(),makeOrder()],patLeft:0,patTotal:1,order:null};
  setup(0);updateHUD(now());window.scrollTo(0,0);
 }
@@ -1714,7 +1672,7 @@ function setup(i){
  if(i===0){
   run.base=run.points;run.extra=0;run.marks=[];
   run.order=run.queue.shift()||makeOrder();run.queue.push(makeOrder());
-  run.patTotal=run.patLeft=run.order.patience*1000;run.eventsThisCup=0;
+  run.patTotal=run.patLeft=run.order.patience*1000;
   renderTicket();updatePatienceUI();
  }
  job={t:now(),done:false,count:0,quality:0,level:Math.min(run.cups,5)};
@@ -1727,29 +1685,38 @@ function setup(i){
  setPose("L",(i===2||i===4)?"open":"fist",12);setPose("R",i===1?"open":"fist",i===1?-34:12);
  pad.style.pointerEvents="";pad.innerHTML="";
  if(i===0){
-   job.goal=16+Math.floor(Math.random()*5);
+   job.full=24; /* shake until the basket is full, then it moves on by itself */
    job.grams=0;job.spill=0;job.crankAng=0;job.net=0;job.maxNet=0;job.dir=0;
    job.speed=0;job.vel=0;job.touching=false;job.pid=null;job.lastAng=null;job.lastMove=0;
    job.spillAt=0;job.keyCrank=false;
-   text("手摇磨豆 · 目标 "+job.goal+" 克","按住画面上的摇柄画圈：摇得越快出粉越快，太猛会洒粉扣分。匀速摇到目标克数就停！");
-   let scale=job.goal+5;
-   pad.innerHTML='<div class="grindRead"><span>已出粉 <b id="grindGrams">0.0</b> 克</span><span class="goal">目标 <b>'+job.goal.toFixed(1)+'</b> 克</span></div>'
-    +'<div class="grindScale"><i class="grindZone" style="left:'+((job.goal-.5)/scale*100)+'%;width:'+(100/scale)+'%"></i><i id="grindFill"></i></div>'
+   job.willJam=run.cups===0||Math.random()<.55;
+   job.jamAt=.35+Math.random()*.3;job.jammed=false;job.jamDone=false;job.jamTaps=0;job.jamShakeUntil=0;
+   text("手摇磨豆 · 摇满粉碗","按住画面上的摇柄画圈，一直摇到粉碗满了自动下一步。摇太猛会洒粉，摇柄说不定还会卡住！");
+   pad.innerHTML='<div class="grindRead"><span>粉碗满度 <b id="grindGrams">0</b>%</span><span class="goal">摇满自动下一步</span></div>'
+    +'<div class="grindScale"><i id="grindFill"></i></div>'
     +'<div class="crankHint"><span class="spinIco"></span><span>在画面上按住橙色摇柄，手指画圈摇起来</span></div>'
-    +'<div class="grindRow"><button id="grindStop" type="button" disabled>停！称重判定<small>到了目标克数再停</small></button></div>';
+    +'<div id="jamStat"></div>';
    $("propGrind").classList.remove("active");
    $("powderMound").setAttribute("ry",2);$("powderMound").setAttribute("rx",12);
    $("grindLamp").setAttribute("fill","#f6c453");
    $("crankRing").style.display="";
-   $("grindStop").onclick=stopGrind;
+   $("jamFx").style.display="none";
  }else if(i===1){
    firstPerson(i);
  }else if(i===2){
-   state.extracting=true;noiseStart("bandpass",900,.04);
-   job.goal=run.order.req.type==="extract"?run.order.req.goal:32+Math.floor(Math.random()*9);
-   text("到 "+job.goal+" 克时停杯","咖啡慢慢流、越流越快，盯住克数点一下截停。溢出会断连击。");
-   meter("停杯");zone(70,10);$("stream").setAttribute("height",29);$("extractLamp").setAttribute("fill","#6b9a50");
-   job.grams=0;liquid(0);
+   state.extracting=true;
+   job.need=16+Math.min(6,job.level*2);job.caught=0;job.missed=0;
+   job.cupX=420;job.cupTx=420;job.drops=[];job.splats=[];
+   job.spawnAt=now()+500;job.wind=0;job.windAt=0;job.windTarget=0;
+   text("接住咖啡液滴","液滴从萃取机出口掉下来，会被风吹得左右飘。左右拖动杯子去接，接满 "+job.need+" 滴进下一步，漏掉扣分！");
+   pad.innerHTML='<div class="catchRead"><span>已接 <b id="catchN">0</b> / '+job.need+' 滴</span><span id="windRead">无风</span><span>漏 <b id="missN">0</b></span></div>'
+    +'<div class="grindScale"><i id="grindFill"></i></div>'
+    +'<div class="crankHint"><span>左右拖动画面（或按 ← →）移动杯子，小心阵风！</span></div>';
+   $("dropsG").innerHTML="";$("extractLamp").setAttribute("fill","#6b9a50");
+   let streaks="";
+   for(let n=0;n<7;n++)streaks+='<path d="M0 0 q26 -7 52 0" transform="translate('+(90+n*105)+' '+(430+(n%3)*38)+')"/>';
+   $("windG").innerHTML=streaks;$("windG").setAttribute("opacity","0");
+   renderCatch();
  }else if(i===3){
    firstPerson(i);
  }else{
@@ -1760,21 +1727,50 @@ function setup(i){
 }
 function text(title,hint){$("task").textContent=title;$("hint").textContent=hint}
 function renderGrind(){
- let j=job,f=clamp(j.grams/j.goal,0,1.15);
- $("grindGrams").textContent=j.grams.toFixed(1);
- let fill=$("grindFill");
- fill.style.width=clamp(j.grams/(j.goal+5)*100,0,100)+"%";
- fill.classList.toggle("over",j.grams>j.goal+.5);
- $("grindStop").disabled=j.grams<=0;
- $("powderMound").setAttribute("ry",2+11*f);$("powderMound").setAttribute("rx",12+26*f);
- $("task").textContent="手摇磨豆　"+j.grams.toFixed(1)+" / "+job.goal+" 克";
+ let j=job,f=clamp(j.grams/j.full,0,1);
+ $("grindGrams").textContent=Math.round(f*100);
+ $("grindFill").style.width=(f*100)+"%";
+ $("powderMound").setAttribute("ry",2+12*f);$("powderMound").setAttribute("rx",12+28*f);
+ if(!j.jammed)$("task").textContent="手摇磨豆 · 粉碗 "+Math.round(f*100)+"%";
  renderCrankSpeed();
+}
+function startJam(){
+ let j=job;j.jammed=true;j.jamDone=true;j.jamTaps=0;j.jamStart=now();
+ j.vel=0;j.speed=0;j.touching=false;state.holding=false;noiseStop();
+ $("propGrind").classList.remove("active");
+ let kx=420+82*Math.cos(j.crankAng),ky=368+82*Math.sin(j.crankAng);
+ $("jamFx").setAttribute("transform","translate("+kx.toFixed(0)+" "+ky.toFixed(0)+")");
+ $("jamFx").style.display="";
+ run.mishaps++;setExpr("effort");
+ $("task").textContent="摇柄卡住了！";
+ $("hint").textContent="摇着摇着摇柄卡死、摇不动了。连点画面上的摇柄，把它拍松！";
+ renderJam();blip(140,.22,"triangle");setTimeout(()=>blip(110,.2,"triangle"),140);
+ burst(stage,kx/840*100,ky/640*100,"#e0684b");
+}
+function renderJam(){
+ let j=job,html="连点摇柄修好它　";
+ for(let i=0;i<5;i++)html+='<span class="pip'+(i<j.jamTaps?" done":"")+'"></span>';
+ $("jamStat").innerHTML=j.jammed?html:"";
+}
+function tapJam(){
+ let j=job;j.jamTaps++;j.jamShakeUntil=now()+260;
+ blip(300+j.jamTaps*80,.07,"triangle");renderJam();
+ if(j.jamTaps>=5){
+  j.jammed=false;$("jamFx").style.display="none";renderJam();
+  let quick=now()-j.jamStart<6000,bonus=quick?40:15;
+  run.points+=bonus;run.mishapsFixed++;setExpr("grin");
+  notice("摇柄修好了 +"+bonus);blip(880,.16);
+  $("task").textContent="手摇磨豆 · 继续摇满";
+  $("hint").textContent="修好了！按住摇柄继续画圈，摇满粉碗自动下一步。";
+  updateHUD(now());
+ }
 }
 function renderCrankSpeed(){
  let j=job;
  $("grindLamp").setAttribute("fill",j.speed>2?"#e0684b":j.speed>.05?"#5d9c59":"#f6c453");
 }
 function crankProduce(j,dRev,speed,t){
+ if(j.jammed||j.done)return;
  /* dRev: forward revolutions just cranked. Faster = more powder,
     but past ~2 rev/s part of it spills off the counter. */
  let produced=dRev*2.4;
@@ -1789,7 +1785,8 @@ function crankProduce(j,dRev,speed,t){
  if(!$("crankRing").style.display)$("crankRing").style.display="none";
  noiseStop();noiseStart("lowpass",380+speed*160,.07);
  renderGrind();
- if(j.grams>=j.goal+4){notice("爆粉了！洒了一台面");stopGrind()}
+ if(j.willJam&&!j.jamDone&&j.grams/j.full>=j.jamAt){startJam();return}
+ if(j.grams>=j.full)finishGrind();
 }
 function crankAngleOf(e){
  let r=stage.getBoundingClientRect();
@@ -1800,6 +1797,14 @@ function crankAngleOf(e){
 }
 function crankDown(e){
  if(!active()||state.step!==0||!e.isPrimary)return;
+ if(job.jammed){
+  let r=stage.getBoundingClientRect();
+  let px=(e.clientX-r.left)/r.width*840,py=(e.clientY-r.top)/r.height*640;
+  let kx=420+82*Math.cos(job.crankAng),ky=368+82*Math.sin(job.crankAng);
+  if(Math.hypot(px-kx,py-ky)<110){e.preventDefault();tapJam()}
+  else notice("点摇柄！就是卡住的那个橙色把手");
+  return;
+ }
  let a=crankAngleOf(e);if(a===null)return;
  e.preventDefault();
  try{stage.setPointerCapture(e.pointerId)}catch(err){}
@@ -1837,11 +1842,12 @@ stage.addEventListener("pointerdown",crankDown);
 stage.addEventListener("pointermove",crankMove);
 stage.addEventListener("pointerup",crankUp);
 stage.addEventListener("pointercancel",crankUp);
-function stopGrind(){
- if(!active()||state.step!==0||job.grams<=0)return;
- let j=job,diff=Math.abs(j.grams-j.goal);
+function finishGrind(){
+ if(!job||job.done)return;
+ let j=job;
  state.holding=false;noiseStop();
- award(clamp(100-Math.max(0,diff-.3)*20-Math.min(32,j.spill*7),5,100));
+ let slow=Math.max(0,(now()-j.t)/1000-26)*1.2;
+ award(clamp(100-Math.min(35,j.spill*7)-Math.min(20,slow),5,100));
 }
 function meter(label){
  pad.innerHTML='<div class="meter"><i id="sweet"></i><b id="pin"></b></div><button id="hit" class="primary"></button>';
@@ -1863,15 +1869,83 @@ function strike(){
   notice(q>=90?"正中！":q>=70?"稳住！":"粉饼裂了");
   j.target=29+Math.floor(Math.random()*12);zone(j.target,14);
   $("hit").textContent="压粉　1 / 2";
- }else if(state.step===2){
-   state.extracting=false;$("stream").setAttribute("height",0);
-   award(100-Math.max(0,Math.abs(j.grams-j.goal)-.6)*6);
  }
 }
-function liquid(p){
- let h=p*.5;
- for(let id of ["cupLiquid","cupCrema"]){$(id).setAttribute("y",590-h);$(id).setAttribute("height",id==="cupLiquid"?h:Math.min(h,7))}
+function renderCatch(){
+ let j=job,f=clamp(j.caught/j.need,0,1);
+ $("catchN").textContent=j.caught;$("missN").textContent=j.missed;
+ $("grindFill").style.width=(f*100)+"%";
+ $("catchCup").setAttribute("transform","translate("+(j.cupX-420).toFixed(1)+" 0)");
+ let h=f*36;
+ if(h>1){
+  let y=588-h,half=38+h*.28;
+  $("cupLiquidPath").setAttribute("d","M"+(420-half)+" "+y.toFixed(1)+" h"+(half*2).toFixed(1)+" l-6 "+h.toFixed(1)+" h-"+(half*2-12).toFixed(1)+" z");
+  let crema=$("cupCremaTop");
+  crema.style.display="";crema.setAttribute("cy",y.toFixed(1));crema.setAttribute("rx",(half-2).toFixed(1));
+ }else{$("cupLiquidPath").setAttribute("d","");$("cupCremaTop").style.display="none"}
+ let w=j.wind,wr=$("windRead");
+ wr.textContent=Math.abs(w)<18?"无风":(w<0?"←".repeat(w<-70?3:w<-40?2:1)+" 风":"风 "+"→".repeat(w>70?3:w>40?2:1));
 }
+function spawnDrop(t){
+ let j=job,el=document.createElementNS("http://www.w3.org/2000/svg","path");
+ el.setAttribute("d","M0 -11 C6 -2 8 3 8 7 a8 8 0 1 1 -16 0 C-8 3 -6 -2 0 -11Z");
+ el.setAttribute("fill","#8a4f1e");el.setAttribute("stroke","#5d3618");el.setAttribute("stroke-width","1.6");
+ $("dropsG").appendChild(el);
+ j.drops.push({el:el,x:420+(Math.random()*14-7),y:410,vx:Math.random()*36-18,vy:30,phase:Math.random()*6.28});
+}
+function dropSplat(x){
+ let el=document.createElementNS("http://www.w3.org/2000/svg","ellipse");
+ el.setAttribute("cx",x);el.setAttribute("cy",604);el.setAttribute("rx",17);el.setAttribute("ry",4.5);
+ el.setAttribute("fill","#6b3f1d");el.setAttribute("stroke","#d9a45c");el.setAttribute("stroke-width","1.4");
+ $("dropsG").appendChild(el);
+ job.splats.push({el:el,until:now()+1600});
+}
+function updateExtract(t,dtMs){
+ let j=job,dt=Math.min(.05,dtMs/1000);
+ if(t>=j.windAt){ /* a fresh gust every couple of seconds */
+  j.windAt=t+1600+Math.random()*1700;
+  j.windTarget=Math.random()<.22?0:(Math.random()*2-1)*(45+Math.random()*65+job.level*6);
+ }
+ j.wind=lerp(j.wind,j.windTarget,1-Math.exp(-dt*2.2));
+ let wg=$("windG");
+ wg.setAttribute("opacity",clamp(Math.abs(j.wind)/130,0,.85).toFixed(2));
+ wg.setAttribute("transform","translate("+((t/9*(j.wind<0?-1:1))%105).toFixed(1)+" 0)"+(j.wind<0?" scale(-1 1) translate(-840 0)":""));
+ if(t>=j.spawnAt&&j.caught+j.drops.length<j.need+8){
+  spawnDrop(t);
+  j.spawnAt=t+Math.max(430,760-job.level*45-Math.random()*180);
+ }
+ j.cupX=lerp(j.cupX,j.cupTx,1-Math.exp(-dt*16));
+ for(let i=j.drops.length-1;i>=0;i--){
+  let d=j.drops[i];
+  d.vy=Math.min(360+job.level*22,d.vy+560*dt);
+  d.vx+=(j.wind-d.vx)*1.9*dt+Math.sin(t/280+d.phase)*26*dt;
+  d.x=clamp(d.x+d.vx*dt,36,804);d.y+=d.vy*dt;
+  d.el.setAttribute("transform","translate("+d.x.toFixed(1)+" "+d.y.toFixed(1)+") rotate("+clamp(d.vx*.16,-24,24).toFixed(1)+")");
+  if(d.y>=546&&d.y<580&&Math.abs(d.x-j.cupX)<50){
+   d.el.remove();j.drops.splice(i,1);j.caught++;
+   blip(520+j.caught*26,.07,"triangle");
+   burst(stage,j.cupX/840*100,85,"#d9a45c");
+   if(j.caught>=j.need){renderCatch();state.extracting=false;
+     award(clamp(100-j.missed*7,5,100));return}
+  }else if(d.y>=602){
+   d.el.remove();j.drops.splice(i,1);j.missed++;
+   dropSplat(d.x);blip(170,.1,"triangle");
+   if(j.missed===1)notice("漏了一滴！看风的方向提前挪杯子");
+  }
+ }
+ for(let i=j.splats.length-1;i>=0;i--)
+  if(t>j.splats[i].until){j.splats[i].el.remove();j.splats.splice(i,1)}
+ renderCatch();
+}
+/* drag anywhere on the stage to slide the cup */
+function cupPointer(e){
+ if(!run||state.step!==2||!job||job.done||!e.isPrimary)return;
+ let r=stage.getBoundingClientRect();
+ job.cupTx=clamp((e.clientX-r.left)/r.width*840,150,690);
+ if(e.type==="pointerdown"){try{stage.setPointerCapture(e.pointerId)}catch(err){}}
+}
+stage.addEventListener("pointerdown",cupPointer);
+stage.addEventListener("pointermove",e=>{if(e.buttons||e.pointerType==="mouse")cupPointer(e)});
 function spawnBubbles(){
  const slots=[[14,24],[31,17],[75,20],[87,45],[25,51],[12,78],[44,79],[75,76]];
  let j=job,box=$("popper");box.innerHTML="";
@@ -1926,10 +2000,14 @@ function firstPerson(i){
     hills+='<g transform="translate('+(x+Math.random()*10-5)+' '+(y+Math.random()*10-5)+') rotate('+(Math.random()*90-45)+')"><ellipse cy="5" rx="26" ry="21" fill="#311708" opacity=".26"/><ellipse rx="23" ry="19" fill="url(#ground14)"/>'+grains+'</g>';
    }
    $("grains14").innerHTML=dust;$("hills14").innerHTML=hills;j.flat=0;
+   $("cracks14").setAttribute("opacity","0");$("puckShade").setAttribute("opacity","0");
+   j.pressing=false;j.pressure=0;j.pressAttempts=0;
  }else{
    j.spinGoal=run.order.req.type==="steamThick"?4.2:run.order.req.type==="steamLight"?2.8:3.5;
    text("转出奶泡漩涡","沿奶缸内圈朝同一方向画 "+j.spinGoal+" 圈。匀速转动，太快会溅出。");
    tool(282,191,-23);j.spin=0;j.turn=0;j.speedLoss=0;
+   j.willSpill=run.cups===0||Math.random()<.55;
+   j.spillAtF=.3+Math.random()*.35;j.spilled=false;j.spillDone=false;j.splatLeft=0;
    let swirl="",dots="";
    for(let n=0;n<9;n++)swirl+='<path transform="rotate('+n*40+' 200 191)" d="M200 191Q215 133 294 156Q357 186 294 268Q334 190 288 169Q221 142 200 191" fill="#fffef3" opacity=".69"/>';
    for(let n=0;n<150;n++){
@@ -1945,6 +2023,72 @@ function progress14(p){
  $("flowBar").style.width=clamp(p,0,100)+"%";
  $("howFar").textContent=(state.step===1?"平整度 ":"绵密度 ")+Math.round(p)+"%";
 }
+function updatePress(t){
+ let j=job;
+ j.pressure=clamp((t-j.pressStart)/2400*100,0,100);
+ let f=j.pressure/100,shake=j.pressure>90&&!reduced?Math.sin(t/30)*2.4:0;
+ $("tool14").setAttribute("transform","translate("+(200+shake).toFixed(1)+" "+(168+23*f).toFixed(1)+") scale("+(1.18-.18*f).toFixed(3)+")");
+ $("puckShade").setAttribute("opacity",(f*.34).toFixed(2));
+ $("cracks14").setAttribute("opacity",j.pressure>90?clamp((j.pressure-90)/10,0,1).toFixed(2):"0");
+ let bar=$("flowBar");
+ bar.style.width=j.pressure+"%";bar.classList.toggle("crack",j.pressure>90);
+ $("howFar").textContent=j.pressure>90?"粉面要裂了，快松手！":"压力 "+Math.round(j.pressure)+"%"+(j.pressure>=68&&j.pressure<=88?" · 就是现在，松手！":"");
+ if(j.pressure>=100)finishPress(true);
+}
+function finishPress(cracked){
+ let j=job;
+ if(!j.pressing)return;
+ j.pressing=false;noiseStop();
+ let p=j.pressure;
+ if(!cracked&&p<45){ /* too light: lift and press again */
+  j.pressure=0;$("flowBar").style.width="0%";
+  $("tool14").setAttribute("transform","translate(200 168) scale(1.18)");
+  $("puckShade").setAttribute("opacity","0");
+  $("howFar").textContent="没压实，再按住摁一次 ↓";
+  notice("太轻了，粉还是松的");blip(200,.1,"triangle");
+  return;
+ }
+ blip(cracked?80:110,.18,"triangle");
+ let pressScore=clamp(100-Math.abs(p-78)*2.6-(p>90?(p-90)*3.4:0),0,100);
+ let flatScore=j.flat/j.mounds.length*100;
+ award(clamp(flatScore*.35+pressScore*.65-(j.pressAttempts-1)*6,5,100));
+ if(cracked||p>92)notice("摁太久，粉面裂开了！");
+}
+function triggerSpill(){
+ let j=job;
+ j.spilled=true;j.spillDone=true;j.spillStart=now();
+ j.spin*=.94;run.mishaps++;setExpr("effort");noiseStop();
+ noiseStart("highpass",1800,.05);setTimeout(noiseStop,420);
+ text("牛奶洒出来了！","奶溅了满画面，漩涡先停一停。点掉 / 擦掉每一滩奶渍再继续打奶泡！");
+ let layer=$("spillLayer");layer.innerHTML="";
+ j.splatLeft=6;
+ for(let i=0;i<6;i++){
+  let d=document.createElement("div");d.className="splat";
+  let size=54+Math.random()*64;
+  d.style.width=size+"px";d.style.height=size*(.62+Math.random()*.3)+"px";
+  d.style.left=(6+Math.random()*76)+"%";d.style.top=(8+Math.random()*70)+"%";
+  d.style.transform="rotate("+(Math.random()*70-35)+"deg)";
+  let wipe=function(e){
+   if(e)e.stopPropagation();
+   if(d.classList.contains("wiped"))return;
+   d.classList.add("wiped");blip(640+Math.random()*220,.06,"triangle");
+   setTimeout(()=>d.remove(),170);
+   if(--j.splatLeft<=0)cleanedSpill();
+  };
+  d.addEventListener("pointerdown",wipe);
+  d.addEventListener("pointerenter",e=>{if(e.buttons)wipe(e)});
+  layer.appendChild(d);
+ }
+ burst(stage,50,50,"#fff6e2");
+}
+function cleanedSpill(){
+ let j=job;j.spilled=false;
+ let quick=now()-j.spillStart<6000,bonus=quick?40:15;
+ run.points+=bonus;run.mishapsFixed++;setExpr("grin");
+ notice("奶渍擦干净了 +"+bonus);blip(880,.16);
+ text("转出奶泡漩涡","擦干净了，继续沿奶缸内圈朝同一方向画圈。匀速转动，太快还会溅！");
+ updateHUD(now());
+}
 function handle14(e,start){
  if(!run||![1,3].includes(state.step)||!active()||!e.isPrimary)return;
  let j=job;
@@ -1953,16 +2097,10 @@ function handle14(e,start){
  let p=new DOMPoint(e.clientX,e.clientY).matrixTransform(bench.getScreenCTM().inverse());
  let x=p.x,y=p.y,r=Math.hypot(x-200,y-191);
  if(j.ready){
-  if(start)j.origin=y;
-  let f=clamp((y-j.origin)/88,0,1);
-  $("tool14").setAttribute("transform","translate(200 "+(170+21*f)+") scale("+(1.18-.18*f)+")");
-  $("howFar").textContent="压实 "+Math.round(f*100)+"%";
-  if(f===1){
-   blip(110,.15,"triangle");
-   if(!j.pressedOnce){j.pressedOnce=true;j.touch=null;
-    $("tool14").setAttribute("transform","translate(200 170) scale(1.18)");
-    text("再压一次","抬手，再从压粉器往下滑，压实第二遍。");$("howFar").textContent="↓ 再压一次";return}
-   award(j.flat/j.mounds.length*100)}
+  if(start&&!j.pressing){
+   j.pressing=true;j.pressStart=now();j.pressAttempts++;
+   noiseStart("lowpass",300,.05);
+  }
   return;
  }
  if(r>119){x=200+(x-200)*119/r;y=191+(y-191)*119/r}
@@ -1979,15 +2117,18 @@ function handle14(e,start){
   });
   if(j.flat!==prev)blip(145+j.flat*6,.042,"triangle");
   let f=j.flat/j.mounds.length;progress14(f*100);
-  if(f>=.93){
+   if(f>=.93){
    j.ready=true;j.touch=null;
-   visible("rake14",false);visible("stamp14",true);tool(200,170,0);
+   visible("rake14",false);visible("stamp14",true);tool(200,168,0);
+   $("tool14").setAttribute("transform","translate(200 168) scale(1.18)");
    $("working14").setAttribute("transform","translate(7 3) rotate(-25) scale(1.25)");
-   text("向下压实","抬手后，从压粉器往下滑一次。");$("howFar").textContent="↓ 向下滑动";
+   text("按住压实","抬手后按住压粉器往下摁：压力进到绿色区就松手。摁太久粉面会裂开！");
+   pad.innerHTML='<div class="meter"><i class="pressZone" style="left:68%;width:20%"></i><b id="flowBar"></b></div><b id="howFar">按住压粉器 ↓</b>';
    $("hills14").innerHTML="";
   }
  }else{
   tool(x,y,-26+(x-200)*.13);
+  if(j.spilled){j.anchor={x,y,a};j.then=t;return}
   $("station14").setAttribute("transform","rotate("+((x-200)*.017)+" 200 191)");
   if(r<35){j.anchor=null;return}
   if(j.anchor){
@@ -2000,13 +2141,15 @@ function handle14(e,start){
      if(j.back>.55){j.turn=-j.turn;j.back=0}
     }else j.back=0;
     j.spin=Math.max(0,j.spin+delta*(j.turn||0));
-    if(df/dt>.013){j.speedLoss+=df*4;if(!j.splash||t-j.splash>450){j.splash=t;burst(stage,50,50,"#fff5da")}}
+    if(df/dt>.013){j.speedLoss+=df*4;if(!j.splash||t-j.splash>450){j.splash=t;burst(stage,50,50,"#fff5da")}
+     if(df/dt>.021&&!j.spillDone&&j.spin/((j.spinGoal||2)*2*Math.PI)>.15)triggerSpill()}
     if(!j.sound||t-j.sound>160){noiseStart("highpass",2400,.024);j.sound=t}
     const f=clamp(j.spin/((j.spinGoal||2)*2*Math.PI),0,1);
     $("spin14").setAttribute("transform","rotate("+(j.spin*j.turn*57.3)+" 200 191)");
     $("froth14").style.opacity=.08+.87*f;
     $("froth14").setAttribute("transform","rotate("+(j.spin*j.turn*32)+" 200 191)");
     progress14(f*100);
+    if(j.willSpill&&!j.spillDone&&f>=j.spillAtF&&f<1){triggerSpill();j.anchor={x,y,a};j.then=t;return}
     if(f>=1)award(100-Math.min(45,j.speedLoss)-Math.max(0,t-j.t-1900*(j.spinGoal||2))*.005);
    }
   }
@@ -2014,6 +2157,8 @@ function handle14(e,start){
  j.anchor={x,y,a};j.then=t;
 }
 bench.onpointerdown=e=>handle14(e,true);bench.onpointermove=e=>handle14(e,false);
+bench.onpointerup=()=>{if(job&&state.step===1&&job.pressing)finishPress(false)};
+bench.onpointercancel=()=>{if(job&&state.step===1&&job.pressing)finishPress(false)};
 bench.onlostpointercapture=()=>{if(job){job.touch=null;job.anchor=null}noiseStop()};
 
 const cup=$("topCup");
@@ -2072,11 +2217,6 @@ let lastPulse=now();
 function pulse(){
  let t=now(),dt=Math.min(250,t-lastPulse);lastPulse=t;
  if(!run||job.served!=null)return;
- if(run.event){
-   $("evTimerFill").style.width=clamp((run.event.until-t)/(run.event.until-run.event.started)*100,0,100)+"%";
-   if(t>=run.event.until)resolveEvent(false);
-   return;
- }
  if(!run.practice){
    run.patLeft-=dt;updatePatienceUI();
    if(run.patLeft<=0){customerLeaves();return}
@@ -2084,9 +2224,11 @@ function pulse(){
  }
  let j=job;
  if(j.done){
-   if(t>=j.next){let nxt=(state.step+1)%5;if(!maybeEvent(nxt))setup(nxt)}
+   if(t>=j.next)setup((state.step+1)%5)
  }else if(state.step===0){
-   if(j.keyCrank&&!j.touching){
+   if(j.jammed){
+     /* crank is stuck: taps on the knob are the only way out */
+   }else if(j.keyCrank&&!j.touching){
      if(!j.dir)j.dir=1;
      let dAng=j.dir*1.35*2*Math.PI*dt/1000;
      j.crankAng+=dAng;j.net+=Math.abs(dAng);j.maxNet=j.net;j.speed=1.35;j.vel=j.dir*1.35;
@@ -2104,11 +2246,10 @@ function pulse(){
      j.speed*=.8;if(j.speed<.05){j.speed=0;state.holding=false;noiseStop();$("propGrind").classList.remove("active")}
      renderCrankSpeed();
    }
+ }else if(state.step===1&&j.pressing){
+   updatePress(t);
  }else if(state.step===2){
-   let f=(t-j.t)/(7600-j.level*350),p=Math.min(100,100*(.56*f+.44*f*f));
-   j.grams=p*j.goal/70;$("pin").style.left=p+"%";liquid(p);
-   $("hit").textContent="停杯　"+j.grams.toFixed(1)+" g";
-   if(p>=100)strike();
+   updateExtract(t,dt);
  }else if(state.step===4&&j.until){
    let left=j.until-t;
    if(left<=0)award(artScore());
@@ -2135,7 +2276,7 @@ function finish(){
   prev.push(latest);prev.sort((a,b)=>b.points-a.points);
   memory=prev.slice(0,500);try{localStorage.setItem("coffee13",JSON.stringify(memory))}catch{temporary=true}
  }
- $("summary").innerHTML='<div class="eyebrow">'+(record?'刷新本机纪录！':'150 秒挑战结束')+'</div><h2><strong>'+end.points+'</strong> 分</h2><p>'+end.cups+' 杯　最高 '+end.best+' 连击　'+end.perfect+' 次完美</p><p>服务 '+end.cups+' 位客人'+(end.lost?' · '+end.lost+' 位等太久走了':"")+' · 小费共 '+end.tips+' 分'+(end.eventsDone?' · 意外处理 '+end.eventsWon+'/'+end.eventsDone:"")+'</p>';
+ $("summary").innerHTML='<div class="eyebrow">'+(record?'刷新本机纪录！':'150 秒挑战结束')+'</div><h2><strong>'+end.points+'</strong> 分</h2><p>'+end.cups+' 杯　最高 '+end.best+' 连击　'+end.perfect+' 次完美</p><p>服务 '+end.cups+' 位客人'+(end.lost?' · '+end.lost+' 位等太久走了':"")+' · 小费共 '+end.tips+' 分'+(end.mishaps?' · 意外处理 '+end.mishapsFixed+'/'+end.mishaps:"")+'</p>';
  $("again").textContent="再来一局　→";view="today";loadBoard(end.points?latest:null);
  window.scrollTo(0,0);
 }
@@ -2158,11 +2299,11 @@ function home(){
 $("list").onclick=()=>{screen("ranking");latest=null;view="today";$("summary").innerHTML="<h2>本机排行榜</h2>";$("again").textContent="开始挑战　→";loadBoard(null)};
 $("today").onclick=()=>{view="today";renderBoard()};$("all").onclick=()=>{view="all";renderBoard()};
 $("back").onclick=home;$("start").onclick=$("again").onclick=start;
-stage.addEventListener("click",e=>{if(run&&run.event)return;if(run&&now()-run.lastEventEnd<400)return;if(run&&state.step===2)strike()});
+
 document.addEventListener("keydown",e=>{
- if(!run||e.repeat||e.key!==" "||e.target===$("muteBtn"))return;
- if(run.event){e.preventDefault();tapEvent();return}
- if(state.step===2){e.preventDefault();strike()}
+ if(!run||e.target===$("muteBtn"))return;
+ if(e.key!==" "&&e.key!=="ArrowLeft"&&e.key!=="ArrowRight")return;
+ if(state.step===2&&(e.key==="ArrowLeft"||e.key==="ArrowRight")){e.preventDefault();job.cupTx=clamp(job.cupTx+(e.key==="ArrowLeft"?-70:70),150,690)}
  if(state.step===0&&active()){e.preventDefault();job.keyCrank=true}
 });
 document.addEventListener("keyup",e=>{
