@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
 <meta name="color-scheme" content="light" />
-<title>咖啡冲刺 V1.8 · 乱跑的萃取机 · 客人订单 · 150 秒挑战</title>
+<title>咖啡冲刺 V1.9 · 整杯打翻 · 客人订单 · 60 秒挑战</title>
 <link rel="icon" href="data:,">
 <style>
   :root{
@@ -402,7 +402,7 @@ body:has(#shell.playing){overflow:hidden;position:fixed;inset:0;width:100%;}
 .catchRead b{font-size:22px;color:#34251e}
 #windRead{color:#2e6b7a}
 </style></head><body><div id="shell" class="home">
-<header><span class="brand"><i class="bean"></i> 旭的咖啡店</span><span id="mode">150 秒挑战</span><button id="muteBtn">声音：开</button></header>
+<header><span class="brand"><i class="bean"></i> 旭的咖啡店</span><span id="mode">60 秒挑战</span><button id="muteBtn">声音：开</button></header>
 <div id="hud" hidden><b id="clock"></b><b id="score"></b><span id="chain"></span><span id="cups"></span><div><i id="bar"></i></div></div>
 <main>
 <section id="picture">
@@ -939,11 +939,10 @@ body:has(#shell.playing){overflow:hidden;position:fixed;inset:0;width:100%;}
 </div></section>
 <section id="panel">
 <div id="welcome">
-<div class="eyebrow">限时营业　·　V1.8 乱跑萃取机版</div>
-<h1>咖啡冲刺<span>150<small> 秒</small></span></h1>
-<p>客人排队下单，各有各的要求和耐心。<br>摇满粉碗、按住压实、追着乱跑的萃取机接液滴；<br>摇柄会卡、牛奶会洒到桌子上，拉花只有 3 秒！</p>
+<div class="eyebrow">限时营业　·　V1.9 整杯打翻版</div>
+<h1>咖啡冲刺<span>60<small> 秒</small></span></h1>
+<p>客人排队下单，各有各的要求和耐心。<br>摇满粉碗、按住压实、追着乱跑的萃取机接液滴；<br>摇柄会卡、牛奶会整杯打翻，拉花只有 3 秒！</p>
 <button class="primary" id="start">开始挑战　→</button>
-<button id="practice" class="secondary">单练拉花　<span>看老板递杯 →</span></button>
 <button class="secondary" id="list">排行榜　<span id="record"></span></button>
 </div>
 <div id="work" hidden>
@@ -1001,7 +1000,7 @@ function makeOrder(){
  else if(reqType==="steamLight"){req.label="奶温别太高 · 转 2.8 圈";req.short="奶温低"}
  else if(reqType==="art"){req.label="指定"+art[1]+"拉花";req.short=art[1]+"拉花"}
  else{req.label="赶时间 · 小费翻倍";req.short="赶时间"}
- var patience=72*P.pat*(reqType==="rush"?.72:1);
+ var patience=38*P.pat*(reqType==="rush"?.72:1);
  return {name:drink.name,temp:drink.temp,note:drink.note,art:art[0],artName:art[1],
    person:person.name,color:person.color,pers:pers,say:P.say,req:req,
    patience:patience,tipMul:P.tip*(reqType==="rush"?2:1),reqMul:pers==="挑剔"?2:1};
@@ -1307,10 +1306,11 @@ function bossTargets(now){
       $("tamperG").setAttribute("transform",
         "translate(0 "+press.toFixed(1)+") rotate("+(Math.sin(now/55)*pn*.7*osc).toFixed(2)+" 420 400)");
       $("tampBurst").setAttribute("opacity",pn>.93?((pn-.93)/.07).toFixed(2):"0");
-    }else if(state.step===2){ /* extract: left hand on the machine, right hand slides the cup under the drops */
+    }else if(state.step===2){ /* extract: arms paint BEHIND the machine (setArmLayer),
+                                  left hand grips its left side, right hand slides the cup */
       var cupX=(typeof job!=="undefined"&&job&&job.cupX)||420;
       var machX=(typeof job!=="undefined"&&job&&job.machX)||0;
-      L={x:352+machX,y:296}; R={x:cupX+98,y:568};
+      L={x:314+machX,y:292}; R={x:cupX+98,y:568};
       setPose("R","fist",-70);
       body={x:(cupX-420)*.04,y:3,rot:clamp((cupX-420)/110,-3,3),sq:.996};
       head={x:(cupX-420)*.035,y:9,rot:clamp((cupX-420)/70,-5,5)};
@@ -1486,6 +1486,20 @@ $("muteBtn").addEventListener("click",function(){
 });
 
 var PROPS=["propGrind","propTamp","propExtract","propSteam","propLatte"];
+/* Paint order: while extracting, both working arms + hands + cuffs go
+   behind the machine/cup layer so no sleeve crosses the machine face;
+   every other moment they return to their usual place in front. */
+function setArmLayer(behindMachine){
+  var svg=$("sceneSvg");
+  if(behindMachine){
+    ["armL","armR","handL","handR","cuffL","cuffR"].forEach(function(id){
+      svg.insertBefore($(id),$("propExtract"));});
+  }else{
+    ["armL","armR"].forEach(function(id){svg.insertBefore($(id),$("lattePitcher"));});
+    ["handL","handR","cuffL","cuffR"].forEach(function(id){
+      svg.insertBefore($(id),$("serveCup"));});
+  }
+}
 function showProp(i){
   PROPS.forEach(function(id,idx){$(id).style.display=idx===i?"":"none";});
   $("lattePitcher").style.display=i===4?"":"none";
@@ -1552,7 +1566,7 @@ function screen(mode){
  shell.className=mode;
  $("welcome").hidden=mode!=="home";$("hud").hidden=$("work").hidden=mode!=="playing";
  $("end").hidden=mode!=="ranking";$("art").hidden=$("popper").hidden=true;$("spillLayer").innerHTML="";
- $("serveCup").style.display="none";showProp(-1);boss.mode="idle";setExpr("smile");
+ $("serveCup").style.display="none";showProp(-1);setArmLayer(false);boss.mode="idle";setExpr("smile");
  state.holding=state.extracting=false;noiseStop();$("feedback").style.opacity=0;
 }
 function notice(s){
@@ -1565,7 +1579,7 @@ function updateHUD(t){
   run.sec=sec;$("clock").textContent=sec+" 秒";shell.classList.toggle("rush",sec<=10);
   if(sec<=10&&sec>0)blip(640+20*(10-sec),.05);
  }
- $("bar").style.transform="scaleX("+left/150000+")";
+ $("bar").style.transform="scaleX("+left/60000+")";
  $("score").textContent=run.points+" 分";$("cups").textContent=run.cups+" 杯";
  $("chain").textContent=run.combo+" 连击";
  let hot=run.hot>t;
@@ -1574,16 +1588,10 @@ function updateHUD(t){
  if($("boost").textContent!==msg)$("boost").textContent=msg;
 }
 function factor(){return 1+Math.min(10,Math.max(0,run.combo-1))*.1}
-function practice(){
- start();run.practice=true;setup(4);$("mode").textContent="拉花练习";
- $("ticket").textContent="拉花练习 · 不计入排行榜";
- $("hud").hidden=true;$("boost").hidden=true;$("patienceWrap").hidden=true;
-}
-$("practice").onclick=practice;
 function start(){
- $("guide").style.display="";$("boost").hidden=false;$("patienceWrap").hidden=false;$("mode").textContent="客人订单 · 150 秒";
+ $("guide").style.display="";$("boost").hidden=false;$("patienceWrap").hidden=false;$("mode").textContent="客人订单 · 60 秒";
  seq++;audio();blip(580,.09);screen("playing");
- run={id:Date.now().toString(36)+'-'+Math.random().toString(36).slice(2),end:now()+150000,cups:0,points:0,combo:0,best:0,streak:0,hot:0,perfect:0,
+ run={id:Date.now().toString(36)+'-'+Math.random().toString(36).slice(2),end:now()+60000,cups:0,points:0,combo:0,best:0,streak:0,hot:0,perfect:0,
    lost:0,tips:0,mishaps:0,mishapsFixed:0,
    queue:[makeOrder(),makeOrder()],patLeft:0,patTotal:1,order:null};
  setup(0);updateHUD(now());window.scrollTo(0,0);
@@ -1610,7 +1618,7 @@ function presentCup(t,accuracy,points,bonus){
    quote:stars===3?"太好喝了，下次还来！":stars===2?"不错，谢谢老板。":stars===1?"嗯…还行吧。":"这杯有点失望。"};
  }
  shell.classList.remove("drawing");shell.classList.add("presenting");
- $("art").hidden=true;$("guide").style.display="none";showProp(-1);$("idleCup").style.display="none";
+ $("art").hidden=true;$("guide").style.display="none";showProp(-1);setArmLayer(false);$("idleCup").style.display="none";
  $("feedback").style.opacity=0;
  boss.mode="serve";boss.serveStars=stars;
  setExpr("effort");setPose("L","fist",80);setPose("R","fist",-80);
@@ -1627,13 +1635,6 @@ function presentCup(t,accuracy,points,bonus){
  const next=$("nextCup");
  if(j.finalCup){
    next.textContent="查看总成绩　→";$("hint").textContent="时间到！最后一杯已计分。";
- }
- if(run.practice){
-   $("stepTitle").textContent="拉花练习 · "+run.order.artName;
-   $("hint").textContent="这是你刚画的拉花，练习成绩不入榜。";
-   next.textContent="再画一次　↻";
-   pad.insertAdjacentHTML("beforeend",'<button class="secondary" id="challenge14">开始 150 秒挑战　→</button>');
-   $("challenge14").onclick=start;
  }
  setTimeout(()=>{if(job===j&&run)next.disabled=false},reduced?0:2350);
  next.onclick=()=>{
@@ -1687,7 +1688,7 @@ function setup(i){
  job={t:now(),done:false,count:0,quality:0,level:Math.min(run.cups,5)};
  $("steps").innerHTML=STEP_NAMES.map((s,j)=>'<span class="'+(j<i?'past':j===i?'current':'')+'">'+(j<i?'✓ ':'')+s+'</span>').join('');
  $("stepTitle").textContent="0"+(i+1)+"　/　"+STEP_NAMES[i];
- $("serveCup").style.display="none";showProp(i===4?-1:i);
+ $("serveCup").style.display="none";showProp(i===4?-1:i);setArmLayer(i===2);
  const overhead=[1,3,4].includes(i);
  $("art").hidden=!overhead;$("popper").hidden=true;shell.classList.toggle("drawing",overhead);
  $("bench").classList.toggle("pass",i===4);visible("topCup",i===4);
@@ -2037,10 +2038,13 @@ function firstPerson(i){
  pad.innerHTML='<div class="meter"><b id="flowBar"></b></div><b id="howFar"></b>';
  if(press){j.pressAttempts=0;j.cracks=0;setupFlatten(j)}else{
    j.spinGoal=run.order.req.type==="steamThick"?4.2:run.order.req.type==="steamLight"?2.8:3.5;
-   text("转出奶泡漩涡","沿奶缸内圈朝同一方向画 "+j.spinGoal+" 圈。匀速转动，太快会溅出。");
+   text("转出奶泡漩涡","沿奶缸内圈朝同一方向画 "+j.spinGoal+" 圈。匀速转——转太快整杯会打翻，手滑也可能整杯翻掉！");
    tool(282,191,-23);j.spin=0;j.turn=0;j.speedLoss=0;
-   j.willSpill=run.cups===0||Math.random()<.55;
-   j.spillAtF=.3+Math.random()*.35;j.spilled=false;j.spillDone=false;j.splatLeft=0;
+   /* random whole-pitcher tip-over, once per cup at a random point;
+      spinning too fast can tip it again even after a recovery */
+   j.willSpill=Math.random()<.5;
+   j.spillAtF=.25+Math.random()*.45;j.spilled=false;j.spillDone=false;j.splatLeft=0;
+   j.fastMs=0;j.tipCooldownUntil=0;
    let swirl="",dots="";
    for(let n=0;n<9;n++)swirl+='<path transform="rotate('+n*40+' 200 191)" d="M200 191Q215 133 294 156Q357 186 294 268Q334 190 288 169Q221 142 200 191" fill="#fffef3" opacity=".69"/>';
    for(let n=0;n<150;n++){
@@ -2056,60 +2060,96 @@ function progress14(p){
  $("flowBar").style.width=clamp(p,0,100)+"%";
  $("howFar").textContent=(state.step===1?"平整度 ":"绵密度 ")+Math.round(p)+"%";
 }
+/* Press feel: the stamp slams straight down the instant you press (no
+   sliding, no slow sinking). Hold it tight a beat, then let go; keep
+   holding and the puck cracks, then bursts. */
+var PRESS_MIN=170,PRESS_WARN=640,PRESS_BURST=1080;
+function slamStamp(){
+ $("tool14").setAttribute("transform","translate(200 191)");
+ $("puckShade").setAttribute("opacity",".34");
+ $("cracks14").setAttribute("opacity","0");
+}
 function updatePress(t){
- let j=job;
- j.pressure=clamp((j.pressBase||0)+(t-j.pressStart)/2600*100,0,100);
- let f=j.pressure/100,shake=j.pressure>90&&!reduced?Math.sin(t/30)*2.4:0;
- $("tool14").setAttribute("transform","translate("+(200+shake).toFixed(1)+" "+(168+23*f).toFixed(1)+") scale("+(1.18-.18*f).toFixed(3)+")");
- $("puckShade").setAttribute("opacity",(f*.34).toFixed(2));
- $("cracks14").setAttribute("opacity",j.pressure>90?clamp((j.pressure-90)/10,0,1).toFixed(2):"0");
- /* no progress bar: judge by how far the stamp has sunk */
- $("howFar").textContent=j.pressure>90?"粉面要裂了，快松手！":j.pressure>=65?"沉得差不多了，就是现在，松手！":j.pressure>=40?"压…压…再沉一点":"压…压…";
- if(j.pressure>=100)finishPress(true);
+ let j=job,held=t-j.pressStart;
+ j.pressure=clamp(held/PRESS_BURST*100,0,100);
+ if(held>=PRESS_WARN){
+  let k=clamp((held-PRESS_WARN)/(PRESS_BURST-PRESS_WARN),0,1);
+  let shake=reduced?0:Math.sin(t/26)*(1.2+2.6*k);
+  $("tool14").setAttribute("transform","translate("+(200+shake).toFixed(1)+" 191)");
+  $("cracks14").setAttribute("opacity",(k*.95).toFixed(2));
+  $("howFar").textContent=held>=PRESS_BURST-180?"要炸了！！快松手！":"摁太紧了，粉面在裂，快松手！";
+ }else{
+  $("howFar").textContent=held<PRESS_MIN?"压下去了！摁紧一小会儿…":"压实了，就是现在，松手！";
+ }
+ if(held>=PRESS_BURST)finishPress(true);
 }
 function finishPress(cracked){
  let j=job;
  if(!j.pressing)return;
  j.pressing=false;noiseStop();
- let p=j.pressure;
- if(cracked){ /* pressed too far: the puck cracks and powder bursts out,
-                 back to flattening, then press again */
+ let held=now()-j.pressStart;
+ if(cracked){ /* held tight too long: the puck cracks and powder bursts
+                 out, back to flattening, then press again */
   j.cracks=(j.cracks||0)+1;j.touch=null;
   $("cracks14").setAttribute("opacity","1");
   blip(80,.22,"triangle");setTimeout(()=>blip(60,.2,"triangle"),120);
   burst(stage,50,48,"#774225");burst(stage,38,55,"#a06a34");burst(stage,62,55,"#5d3618");
-  notice("摁过头了！粉面裂开，粉炸出来了");
+  notice("摁太紧了！粉面裂开，粉炸出来了");
   setExpr("effort");
   setupFlatten(j);
-  text("粉炸出来了，重新抹平","压过头粉面裂开，粉又炸成一堆。重新刮平再按住压——这次沉得差不多就松手！");
+  text("粉炸出来了，重新抹平","摁太久粉面裂开，粉又炸成一堆。重新刮平再摁——这次压下去摁紧一小会儿就松手！");
   return;
  }
- if(p<55){ /* too light: it stays partly compacted, press once more */
-  j.pressBase=p;
-  $("howFar").textContent="还没压实，再按住压一下 ↓";
-  notice("太轻了，粉还是松的");blip(200,.1,"triangle");
+ if(held<PRESS_MIN){ /* let go too soon: stamp lifts, press again */
+  $("tool14").setAttribute("transform","translate(200 168) scale(1.18)");
+  $("puckShade").setAttribute("opacity","0");
+  $("howFar").textContent="松太快了，再摁住压一下 ↓";
+  notice("还没摁紧，粉还是松的");blip(200,.1,"triangle");
   return;
  }
  blip(110,.18,"triangle");
- let pressScore=clamp(100-Math.abs(p-78)*2.6-(p>90?(p-90)*3.4:0),0,100);
+ /* sweetest release is a short tight hold; lingering near the burst
+    point still works but scores less */
+ let pressScore=clamp(100-Math.max(0,held-430)*.16,42,100);
  let flatScore=j.flat/j.mounds.length*100;
  award(clamp(flatScore*.35+pressScore*.65-(j.cracks||0)*12-Math.max(0,j.pressAttempts-2)*4,5,100));
- if(p>92)notice("好险，粉面差点裂开！");
 }
-function triggerSpill(){
+function triggerSpill(fast){
  let j=job;
- j.spilled=true;j.spillDone=true;j.spillStart=now();
- j.spin*=.94;run.mishaps++;setExpr("effort");noiseStop();
+ if(j.spilled)return;
+ j.spilled=true;j.spillDone=true;j.spillStart=now();j.fastMs=0;
+ j.spin*=.45; /* most of the milk is on the table now */
+ run.mishaps++;setExpr("effort");noiseStop();
  noiseStart("highpass",1800,.05);setTimeout(noiseStop,420);
- text("牛奶洒到桌子上了！","奶从奶缸里洒出去，溅在桌子上。漩涡先停一停，擦掉桌上每一滩奶渍再继续打奶泡！");
+ blip(90,.3,"triangle");setTimeout(()=>blip(65,.34,"triangle"),130);
+ notice(fast?"转太快了！整杯打翻了":"手一滑，整杯打翻了！");
+ text("整杯牛奶打翻了！","奶缸整个翻倒，牛奶淌满桌子。先擦掉桌上每一滩奶，再把奶缸扶起来重新加奶打！");
+ /* the pitcher itself topples over on the bench */
+ let station=$("station14"),left=$("left14");
+ let tipT="translate(-64 52) rotate(-36 200 191) scale(1 .8)";
+ let leftT="translate(-52 40) rotate(-30 60 331)";
+ if(reduced||!station.animate){
+  station.setAttribute("transform",tipT);left.setAttribute("transform",leftT);
+ }else{
+  let a1=station.animate([{transform:"rotate(0deg)"},
+   {transform:"translate(-30px,18px) rotate(-14deg)",offset:.45},
+   {transform:"translate(-64px,52px) rotate(-36deg) scale(1,.8)"}],
+   {duration:520,easing:"cubic-bezier(.3,.7,.4,1)",fill:"forwards"});
+  a1.onfinish=function(){station.setAttribute("transform",tipT);a1.cancel()};
+  let a2=left.animate([{transform:"translate(0,0)"},
+   {transform:"translate(-52px,40px) rotate(-30deg)"}],
+   {duration:520,easing:"cubic-bezier(.3,.7,.4,1)",fill:"forwards"});
+  a2.onfinish=function(){left.setAttribute("transform",leftT);a2.cancel()};
+ }
+ $("froth14").style.opacity=.05;
  let layer=$("spillLayer");layer.innerHTML="";
- j.splatLeft=5;
- for(let i=0;i<5;i++){
+ j.splatLeft=6;
+ for(let i=0;i<6;i++){
   let d=document.createElement("div");d.className="splat tableSplat";
-  let size=76+Math.random()*62;
-  d.style.width=size+"px";d.style.height=size*(.34+Math.random()*.14)+"px";
-  /* puddles land on the table below / beside the pitcher, not on the screen */
-  let px=6+Math.random()*74,py=68+Math.random()*20;
+  let size=118+Math.random()*84;
+  d.style.width=size+"px";d.style.height=size*(.36+Math.random()*.16)+"px";
+  /* a whole pitcher of milk floods the table around / below it */
+  let px=Math.max(0,2+Math.random()*66),py=40+Math.random()*44;
   d.style.left=px+"%";d.style.top=py+"%";
   d.style.transform="rotate("+(Math.random()*36-18)+"deg) scale(.4)";
   d.style.opacity="0";
@@ -2142,11 +2182,16 @@ function triggerSpill(){
  burst(stage,50,48,"#fff6e2");
 }
 function cleanedSpill(){
- let j=job;j.spilled=false;
- let quick=now()-j.spillStart<6000,bonus=quick?40:15;
+ let j=job;j.spilled=false;j.tipCooldownUntil=now()+2600;j.fastMs=0;
+ /* stand the pitcher back up and refill it */
+ let station=$("station14"),left=$("left14");
+ station.removeAttribute("transform");left.setAttribute("transform","translate(0 0)");
+ let f=clamp(j.spin/((j.spinGoal||2)*2*Math.PI),0,1);
+ $("froth14").style.opacity=.08+.87*f;progress14(f*100);
+ let quick=now()-j.spillStart<8000,bonus=quick?40:15;
  run.points+=bonus;run.mishapsFixed++;setExpr("grin");
- notice("奶渍擦干净了 +"+bonus);blip(880,.16);
- text("转出奶泡漩涡","擦干净了，继续沿奶缸内圈朝同一方向画圈。匀速转动，太快还会溅！");
+ notice("扶起来了，重新加奶 +"+bonus);blip(880,.16);
+ text("转出奶泡漩涡","奶缸扶正、重新加了奶。继续沿内圈画圈，匀速转——太快还会整杯打翻！");
  updateHUD(now());
 }
 function handle14(e,start){
@@ -2158,7 +2203,9 @@ function handle14(e,start){
  let x=p.x,y=p.y,r=Math.hypot(x-200,y-191);
  if(j.ready){
   if(start&&!j.pressing){
-   j.pressing=true;j.pressStart=now();j.pressBase=j.pressure||0;j.pressAttempts++;
+   j.pressing=true;j.pressStart=now();j.pressAttempts++;
+   slamStamp(); /* down instantly, no sliding, no slow sink */
+   blip(95,.14,"triangle");burst(stage,50,47,"#a06a34");
    noiseStart("lowpass",300,.05);
   }
   return;
@@ -2182,7 +2229,7 @@ function handle14(e,start){
    visible("rake14",false);visible("stamp14",true);tool(200,168,0);
    $("tool14").setAttribute("transform","translate(200 168) scale(1.18)");
    $("working14").setAttribute("transform","translate(7 3) rotate(-25) scale(1.25)");
-   text("按住压实","抬手后按住压粉器一直往下摁，也可以分两下压。看它沉下去的程度：沉得差不多了就松手，摁过头粉面会裂开、粉炸出来！");
+   text("摁住压实","抬手后摁住压粉器：一摁就直接压下去。摁紧一小会儿就松手——摁太久粉面会裂开、粉炸出来！");
    pad.innerHTML='<b id="howFar">按住压粉器 ↓</b>';
    $("hills14").innerHTML="";
   }
@@ -2201,8 +2248,12 @@ function handle14(e,start){
      if(j.back>.55){j.turn=-j.turn;j.back=0}
     }else j.back=0;
     j.spin=Math.max(0,j.spin+delta*(j.turn||0));
-    if(df/dt>.013){j.speedLoss+=df*4;if(!j.splash||t-j.splash>450){j.splash=t;burst(stage,50,50,"#fff5da")}
-     if(df/dt>.021&&!j.spillDone&&j.spin/((j.spinGoal||2)*2*Math.PI)>.15)triggerSpill()}
+    if(df/dt>.013){j.speedLoss+=df*4;if(!j.splash||t-j.splash>450){j.splash=t;burst(stage,50,50,"#fff5da");notice("太快了，奶要翻出来了！")}}
+    /* whipping it round too fast tips the whole pitcher over */
+    if(df/dt>.02&&t>j.tipCooldownUntil){
+     j.fastMs=(j.fastMs||0)+Math.min(60,dt);
+     if(j.fastMs>300||df/dt>.034){triggerSpill(true);j.anchor={x,y,a};j.then=t;return}
+    }else j.fastMs=Math.max(0,(j.fastMs||0)-dt*1.6);
     if(!j.sound||t-j.sound>160){noiseStart("highpass",2400,.024);j.sound=t}
     const f=clamp(j.spin/((j.spinGoal||2)*2*Math.PI),0,1);
     $("spin14").setAttribute("transform","rotate("+(j.spin*j.turn*57.3)+" 200 191)");
@@ -2336,7 +2387,7 @@ function finish(){
   prev.push(latest);prev.sort((a,b)=>b.points-a.points);
   memory=prev.slice(0,500);try{localStorage.setItem("coffee13",JSON.stringify(memory))}catch{temporary=true}
  }
- $("summary").innerHTML='<div class="eyebrow">'+(record?'刷新本机纪录！':'150 秒挑战结束')+'</div><h2><strong>'+end.points+'</strong> 分</h2><p>'+end.cups+' 杯　最高 '+end.best+' 连击　'+end.perfect+' 次完美</p><p>服务 '+end.cups+' 位客人'+(end.lost?' · '+end.lost+' 位等太久走了':"")+' · 小费共 '+end.tips+' 分'+(end.mishaps?' · 意外处理 '+end.mishapsFixed+'/'+end.mishaps:"")+'</p>';
+ $("summary").innerHTML='<div class="eyebrow">'+(record?'刷新本机纪录！':'60 秒挑战结束')+'</div><h2><strong>'+end.points+'</strong> 分</h2><p>'+end.cups+' 杯　最高 '+end.best+' 连击　'+end.perfect+' 次完美</p><p>服务 '+end.cups+' 位客人'+(end.lost?' · '+end.lost+' 位等太久走了':"")+' · 小费共 '+end.tips+' 分'+(end.mishaps?' · 意外处理 '+end.mishapsFixed+'/'+end.mishaps:"")+'</p>';
  $("again").textContent="再来一局　→";view="today";loadBoard(end.points?latest:null);
  window.scrollTo(0,0);
 }
@@ -2370,7 +2421,6 @@ document.addEventListener("keyup",e=>{
  if(e.key===" "&&job)job.keyCrank=false;
 });
 home();
-if(location.hash==="#latte")practice();
 function burst(box,x,y,color){
  if(reduced||!Element.prototype.animate)return;
  for(let n=0;n<9;n++){
